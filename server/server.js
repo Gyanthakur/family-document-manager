@@ -31,6 +31,7 @@ app.use('/api/documents', documentRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/admin', adminRoutes);
 
+app.get('/', (req, res) => res.send('Family document manager api running successfully'));
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use((req, res) => res.status(404).json({ message: 'API route not found' }));
 app.use((error, req, res, next) => {

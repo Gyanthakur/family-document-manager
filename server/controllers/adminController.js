@@ -1,0 +1,78 @@
+import asyncHandler from '../utils/asyncHandler.js';
+import Document from '../models/Document.js';
+import User from '../models/User.js';
+import ActivityLog from '../models/ActivityLog.js';
+import { logActivity } from '../utils/activity.js';
+
+export const dashboard = asyncHandler(async (req, res) => {
+  const now = new Date();
+  const soon = new Date(now.getTime() + 90 * 86400000);
+  const [documents, members, expired, expiringSoon, recent] = await Promise.all([
+    Document.countDocuments({ familyId: req.user.familyId }),
+    User.countDocuments({ familyId: req.user.familyId, isActive: true }),
+    Document.countDocuments({ familyId: req.user.familyId, expiryDate: { $lt: now } }),
+    Document.countDocuments({ familyId: req.user.familyId, expiryDate: { $gte: now, $lte: soon } }),
+    Document.find({ familyId: req.user.familyId }).populate('memberId', 'name').sort('-createdAt').limit(8)
+  ]);
+  res.json({ stats: { documents, members, expired, expiringSoon }, recentDocuments: recent });
+});
+
+export const allDocuments = asyncHandler(async (req, res) => {
+  const { search, category, memberId, fileType, expiry, page = 1, limit = 20, sort = '-createdAt' } = req.query;
+  const query = { familyId: req.user.familyId };
+  const searchText = String(search || '').trim().slice(0, 100);
+  if (searchText) {
+    const escapedSearch = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const searchRegex = new RegExp(escapedSearch, 'i');
+    const matchingMembers = await User.find({
+      familyId: req.user.familyId,
+      $or: [{ name: searchRegex }, { email: searchRegex }]
+    }).select('_id').lean();
+    const matchingMemberIds = matchingMembers.map(member => member._id);
+    query.$or = [
+      { title: searchRegex },
+      { originalFileName: searchRegex },
+      { category: searchRegex },
+      { description: searchRegex },
+      { tags: searchRegex },
+      { memberId: { $in: matchingMemberIds } },
+      { uploadedBy: { $in: matchingMemberIds } }
+    ];
+  }
+  if (category) query.category = category;
+  if (memberId) query.memberId = memberId;
+  if (fileType) query.fileType = fileType;
+  if (expiry === 'expired') query.expiryDate = { $lt: new Date() };
+  if (expiry === 'soon') query.expiryDate = { $gte: new Date(), $lte: new Date(Date.now() + 90 * 86400000) };
+  const skip = (Number(page) - 1) * Number(limit);
+  const [documents, total] = await Promise.all([
+    Document.find(query).populate('memberId', 'name email').populate('uploadedBy', 'name').sort(sort).skip(skip).limit(Number(limit)),
+    Document.countDocuments(query)
+  ]);
+  res.json({ documents, pagination: { page: Number(page), limit: Number(limit), total, pages: Math.ceil(total / Number(limit)) } });
+});
+
+export const expiringDocuments = asyncHandler(async (req, res) => {
+  const now = new Date();
+  const end = new Date(now.getTime() + Number(req.query.days || 90) * 86400000);
+  const documents = await Document.find({ familyId: req.user.familyId, expiryDate: { $gte: now, $lte: end } }).populate('memberId', 'name').sort('expiryDate');
+  res.json({ documents });
+});
+
+export const activityLogs = asyncHandler(async (req, res) => {
+  const logs = await ActivityLog.find({ familyId: req.user.familyId }).populate('userId', 'name').populate('documentId', 'title').sort('-timestamp').limit(100);
+  res.json({ logs });
+});
+
+export const bulkDelete = asyncHandler(async (req, res) => {
+  const ids = req.body.ids || [];
+  if (!ids.length) return res.status(400).json({ message: 'Document IDs are required' });
+  const documents = await Document.find({ _id: { $in: ids }, familyId: req.user.familyId });
+  const cloudinaryModule = await import('../config/cloudinary.js');
+  for (const document of documents) {
+    await cloudinaryModule.default.uploader.destroy(document.cloudinaryPublicId, { type: 'authenticated', resource_type: document.cloudinaryResourceType, invalidate: true }).catch(() => {});
+  }
+  await Document.deleteMany({ _id: { $in: documents.map(d => d._id) }, familyId: req.user.familyId });
+  await logActivity({ userId: req.user._id, familyId: req.user.familyId, action: 'bulk_delete', description: `Deleted ${documents.length} documents` });
+  res.json({ deleted: documents.length });
+});

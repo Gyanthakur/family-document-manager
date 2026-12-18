@@ -1,0 +1,125 @@
+import { useEffect, useState } from 'react';
+import { UploadCloud, X, FileText } from 'lucide-react';
+import toast from 'react-hot-toast';
+import api from '../../services/api';
+import CategorySelect from '../../components/common/CategorySelect';
+
+const DEFAULT_CATEGORIES = [
+  'Aadhaar Card',
+  'PAN Card',
+  'Voter ID Card',
+  'Passport',
+  'Driving Licence',
+  'Birth Certificate',
+  'Marriage Certificate',
+  'Education Certificates',
+  'Marksheet',
+  'Bank Documents',
+  'Insurance Documents',
+  'Property Documents',
+  'Medical Documents',
+  'Electricity Bills',
+  'Utility Bills',
+  'Other Documents'
+];
+
+export default function UploadPage() {
+  const [files, setFiles] = useState([]);
+  const [members, setMembers] = useState([]);
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+  const [metadata, setMetadata] = useState({});
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    api.get('/family/members').then(({ data }) => setMembers(data.members)).catch(() => {});
+    api.get('/categories').then(({ data }) => {
+      const familyCategories = (data.categories || []).map(category => category.name);
+      setCategories([...new Set([...DEFAULT_CATEGORIES, ...familyCategories])]);
+    }).catch(error => {
+      toast.error(error.response?.data?.message || 'Could not load custom categories');
+    });
+  }, []);
+
+  const addFiles = list => setFiles(current => [...current, ...Array.from(list)]);
+  const removeFile = index => {
+    setFiles(current => current.filter((_, i) => i !== index));
+    setMetadata(current => Object.fromEntries(
+      Object.entries(current).reduce((entries, [key, value]) => {
+        const oldIndex = Number(key);
+        if (oldIndex < index) entries.push([oldIndex, value]);
+        if (oldIndex > index) entries.push([oldIndex - 1, value]);
+        return entries;
+      }, [])
+    ));
+  };
+  const updateMeta = (index, key, value) => setMetadata(current => ({ ...current, [index]: { ...current[index], [key]: value } }));
+
+  const submit = async e => {
+    e.preventDefault();
+    if (!files.length) return toast.error('Select at least one file');
+    const form = new FormData();
+    files.forEach(file => form.append('files', file));
+    form.append('metadata', JSON.stringify(files.map((_, i) => metadata[i] || {})));
+    try {
+      const { data } = await api.post('/documents/upload', form, { onUploadProgress: event => setProgress(Math.round(event.loaded * 100 / event.total)) });
+      const failed = data.results.filter(result => !result.success);
+      if (failed.length) {
+        failed.forEach(result => {
+          const status = result.httpCode ? ` (HTTP ${result.httpCode})` : '';
+          toast.error(`${result.fileName}: ${result.message}${status}`);
+        });
+      }
+      else toast.success(`${data.results.length} file(s) uploaded`);
+      setFiles(current => current.filter((_, i) => data.results[i]?.success ? false : true));
+      setProgress(0);
+    } catch (error) { toast.error(error.response?.data?.message || 'Upload failed'); }
+  };
+
+  return (
+    <section>
+      <div className="page-heading"><div><h1>Upload Documents</h1><p>Add multiple images and PDFs at once</p></div></div>
+      <form onSubmit={submit}>
+        <label className="dropzone" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
+          <UploadCloud size={38}/>
+          <strong>Drop files here or browse</strong>
+          <span>JPG, PNG, WEBP or PDF, up to 25 MB each</span>
+          <input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={e => addFiles(e.target.files)} />
+        </label>
+        {files.map((file, i) => <article className="upload-row" key={`${file.name}-${i}`}>
+          <div className="upload-file">
+            {file.type === 'application/pdf' ? <div className="upload-file-icon"><FileText size={22}/></div> : <img src={URL.createObjectURL(file)} alt="" />}
+            <div className="file-info"><strong>{file.name}</strong><span>{(file.size / 1024 / 1024).toFixed(2)} MB</span></div>
+          </div>
+          <button type="button" className="icon-button upload-remove" onClick={() => removeFile(i)} aria-label={`Remove ${file.name}`} title="Remove file"><X size={16}/></button>
+          <div className="upload-fields">
+            <label className="field-label">Document title
+              <input placeholder="Enter a title" value={metadata[i]?.title || ''} onChange={e => updateMeta(i, 'title', e.target.value)} />
+            </label>
+            <label className="field-label">Category
+              <CategorySelect
+                label={`Category for ${file.name}`}
+                value={metadata[i]?.category || 'Other Documents'}
+                options={categories}
+                onChange={value => updateMeta(i, 'category', value)}
+              />
+            </label>
+            <label className="field-label">Issue date
+              <input type="date" onChange={e => updateMeta(i, 'issueDate', e.target.value)} />
+            </label>
+            <label className="field-label">Expiry date
+              <input type="date" onChange={e => updateMeta(i, 'expiryDate', e.target.value)} />
+            </label>
+            {members.length > 1 && <label className="field-label">Document owner
+              <select value={metadata[i]?.memberId || ''} onChange={e => updateMeta(i, 'memberId', e.target.value)}>
+                <option value="">Select owner</option>
+                {members.map(member => <option value={member._id} key={member._id}>{member.name}</option>)}
+              </select>
+            </label>}
+          </div>
+        </article>)}
+        {progress > 0 && <div className="progress"><span style={{ width: `${progress}%` }}/></div>}
+        <button className="primary" disabled={!files.length}>Upload {files.length || ''} file(s)</button>
+      </form>
+    </section>
+  );
+}

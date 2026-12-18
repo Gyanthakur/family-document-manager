@@ -1,0 +1,50 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
+import AppLayout from './layouts/AppLayout';
+import AuthPage from './pages/auth/AuthPage';
+import Dashboard from './pages/dashboard/Dashboard';
+import DocumentsPage from './pages/documents/DocumentsPage';
+import UploadPage from './pages/documents/UploadPage';
+import ExpiringPage from './pages/documents/ExpiringPage';
+import FamilyMembersPage from './pages/family/FamilyMembersPage';
+import CategoriesPage from './pages/settings/CategoriesPage';
+import SettingsPage from './pages/settings/SettingsPage';
+import ActivityPage from './pages/admin/ActivityPage';
+
+function Protected({ children, admin }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="loading">Loading vault...</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  if (admin && user.role !== 'admin') return <Navigate to="/dashboard" replace />;
+  return children;
+}
+
+function AppRoutes() {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="loading">Loading vault...</div>;
+  return (
+    <Routes>
+      <Route path="/login" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} /> : <AuthPage mode="login"/>}/>
+      <Route path="/register" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} /> : <AuthPage mode="register"/>}/>
+      <Route element={<Protected><AppLayout /></Protected>}>
+        <Route path="/dashboard" element={<Dashboard/>}/>
+        <Route path="/documents" element={<DocumentsPage/>}/>
+        <Route path="/upload" element={<UploadPage/>}/>
+        <Route path="/expiring" element={<ExpiringPage/>}/>
+        <Route path="/categories" element={<CategoriesPage/>}/>
+        <Route path="/settings" element={<SettingsPage/>}/>
+        <Route path="/family-members" element={<Protected admin><FamilyMembersPage/></Protected>}/>
+        <Route path="/admin" element={<Protected admin><Dashboard/></Protected>}/>
+        <Route path="/admin/all-documents" element={<Protected admin><DocumentsPage admin/></Protected>}/>
+        <Route path="/admin/activity" element={<Protected admin><ActivityPage/></Protected>}/>
+      </Route>
+      <Route path="*" element={<Navigate to={user ? (user.role === 'admin' ? '/admin' : '/dashboard') : '/login'} />}/>
+    </Routes>
+  );
+}
+
+export default function App() {
+  return <ThemeProvider><BrowserRouter><AuthProvider><AppRoutes/><Toaster position="top-right"/></AuthProvider></BrowserRouter></ThemeProvider>;
+}

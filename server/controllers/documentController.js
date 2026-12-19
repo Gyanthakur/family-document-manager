@@ -144,7 +144,7 @@ export const updateDocument = asyncHandler(async (req, res) => {
   const document = await Document.findOne({ _id: req.params.id, familyId: req.user.familyId });
   if (!document) return res.status(404).json({ message: 'Document not found' });
   if (req.user.role !== 'admin' && document.memberId.toString() !== req.user._id.toString()) return res.status(403).json({ message: 'Access denied' });
-  const allowed = ['title', 'description', 'category', 'issueDate', 'expiryDate', 'tags', 'memberId', 'isFavorite'];
+  const allowed = ['title', 'description', 'category', 'issueDate', 'expiryDate', 'tags', 'isFavorite'];
   for (const key of allowed) if (req.body[key] !== undefined) document[key] = req.body[key];
   await document.save();
   await logActivity({ userId: req.user._id, familyId: req.user.familyId, documentId: document._id, action: 'document_updated', description: `Updated ${document.title}` });

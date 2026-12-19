@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CalendarDays, Download, FileText, FolderOpen, HardDrive, Share2, Tag, UserRound } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Download, FileText, FolderOpen, HardDrive, LoaderCircle, Pencil, Save, Share2, Tag, UserRound, X } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import CategorySelect from '../../components/common/CategorySelect';
 import LoadingIndicator from '../../components/common/LoadingIndicator';
+import { DEFAULT_DOCUMENT_CATEGORIES } from '../../constants/documentCategories';
 
 function formatDate(value) {
   return value ? new Date(value).toLocaleDateString() : 'Not set';
@@ -25,12 +28,17 @@ export default function DocumentPreviewPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const familyScope = searchParams.get('scope') === 'family';
   const [document, setDocument] = useState(null);
   const [fileBlob, setFileBlob] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [categories, setCategories] = useState([]);
+  const [editForm, setEditForm] = useState({ title: '', category: '', expiryDate: '' });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -42,6 +50,7 @@ export default function DocumentPreviewPage() {
     setPreviewUrl('');
     setLoading(true);
     setLoadError('');
+    setIsEditing(false);
 
     Promise.all([
       api.get(`/documents/${id}`, { params, signal: controller.signal }),
@@ -96,11 +105,62 @@ export default function DocumentPreviewPage() {
     }
   };
 
+  const startEditing = async () => {
+    setEditForm({
+      title: document.title || '',
+      category: document.category || 'Other Documents',
+      expiryDate: document.expiryDate ? new Date(document.expiryDate).toISOString().slice(0, 10) : ''
+    });
+    setCategories([...DEFAULT_DOCUMENT_CATEGORIES, document.category || 'Other Documents']);
+    setIsEditing(true);
+    try {
+      const { data } = await api.get('/categories');
+      setCategories([...new Set([
+        ...DEFAULT_DOCUMENT_CATEGORIES,
+        document.category || 'Other Documents',
+        ...(data.categories || []).map(category => category.name)
+      ])]);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Unable to load document categories');
+    }
+  };
+
+  const saveDetails = async event => {
+    event.preventDefault();
+    const title = editForm.title.trim();
+    if (!title) {
+      toast.error('Document title is required');
+      return;
+    }
+    setSaving(true);
+    try {
+      const { data } = await api.put(`/documents/${id}`, {
+        title,
+        category: editForm.category,
+        expiryDate: editForm.expiryDate || null
+      });
+      setDocument(current => ({
+        ...current,
+        title: data.document.title,
+        category: data.document.category,
+        expiryDate: data.document.expiryDate
+      }));
+      setIsEditing(false);
+      toast.success('Document details updated');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Unable to update document details');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (loading) return <LoadingIndicator label="Loading document preview..." />;
   if (loadError) return <section className="document-preview-page"><div className="page-heading"><button className="preview-back" onClick={() => navigate(-1)}><ArrowLeft size={17}/> Back</button></div><div className="empty error-state"><p>{loadError}</p><button className="primary" onClick={() => navigate(-1)}>Return to documents</button></div></section>;
   if (!document) return null;
 
   const isPdf = document.fileType === 'pdf';
+  const ownerId = typeof document.memberId === 'object' ? document.memberId?._id : document.memberId;
+  const canEdit = user?.role === 'admin' || String(ownerId) === String(user?._id);
   const details = [
     [FolderOpen, 'Category', document.category || 'Uncategorized'],
     [UserRound, 'Family member', document.memberId?.name || 'Unknown'],
@@ -116,6 +176,7 @@ export default function DocumentPreviewPage() {
       <div className="preview-toolbar">
         <button className="preview-back" onClick={() => navigate(-1)}><ArrowLeft size={17}/> Back</button>
         <div className="preview-actions">
+          {canEdit && !isEditing && <button className="preview-action" onClick={startEditing}><Pencil size={17}/> Edit details</button>}
           <button className="preview-action" onClick={download}><Download size={17}/> Download</button>
           <button className="primary" onClick={share}><Share2 size={17}/> Share file</button>
         </div>
@@ -134,12 +195,41 @@ export default function DocumentPreviewPage() {
             : <img src={previewUrl} alt={document.title} />}
         </div>
         <aside className="document-details panel">
-          <h2>Document details</h2>
-          <div className="document-detail-list">
-            {details.map(([Icon, label, value]) => <div className="document-detail" key={label}><Icon size={16}/><div><span>{label}</span><strong>{value}</strong></div></div>)}
-          </div>
-          {document.description && <div className="document-description"><h3>Description</h3><p>{document.description}</p></div>}
-          {document.tags?.length > 0 && <div className="document-tags"><h3><Tag size={15}/> Tags</h3><div>{document.tags.map(tag => <span key={tag}>{tag}</span>)}</div></div>}
+          <div className="document-details-header"><h2>{isEditing ? 'Edit document details' : 'Document details'}</h2>{isEditing && <button className="icon-button" type="button" aria-label="Cancel editing" title="Cancel editing" onClick={() => setIsEditing(false)}><X size={17}/></button>}</div>
+          {isEditing ? (
+            <form className="document-edit-form" onSubmit={saveDetails}>
+              <label className="field-label">Document title <span className="required-mark" aria-hidden="true">*</span>
+                <input required value={editForm.title} onChange={event => setEditForm(current => ({ ...current, title: event.target.value }))} />
+              </label>
+              <label className="field-label">Category
+                <CategorySelect
+                  label="Document category"
+                  value={editForm.category}
+                  options={categories}
+                  onChange={category => setEditForm(current => ({ ...current, category }))}
+                />
+              </label>
+              <label className="field-label">Type
+                <input value={isPdf ? 'PDF' : 'Image'} readOnly aria-describedby="document-type-note" />
+                <small id="document-type-note">File type is based on the uploaded file and cannot be changed here.</small>
+              </label>
+              <label className="field-label">Expiry date
+                <input type="date" value={editForm.expiryDate} onChange={event => setEditForm(current => ({ ...current, expiryDate: event.target.value }))} />
+              </label>
+              <div className="document-edit-actions">
+                <button className="primary" type="submit" disabled={saving}>{saving ? <><LoaderCircle className="loading-indicator-icon" size={16}/> Saving...</> : <><Save size={16}/> Save changes</>}</button>
+                <button className="preview-action" type="button" disabled={saving} onClick={() => setIsEditing(false)}>Cancel</button>
+              </div>
+            </form>
+          ) : (
+            <>
+              <div className="document-detail-list">
+                {details.map(([Icon, label, value]) => <div className="document-detail" key={label}><Icon size={16}/><div><span>{label}</span><strong>{value}</strong></div></div>)}
+              </div>
+              {document.description && <div className="document-description"><h3>Description</h3><p>{document.description}</p></div>}
+              {document.tags?.length > 0 && <div className="document-tags"><h3><Tag size={15}/> Tags</h3><div>{document.tags.map(tag => <span key={tag}>{tag}</span>)}</div></div>}
+            </>
+          )}
           <p className="share-privacy-note">Share sends the actual file using your device’s share sheet. No public link is created.</p>
         </aside>
       </div>

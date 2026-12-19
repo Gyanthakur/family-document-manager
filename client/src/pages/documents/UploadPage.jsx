@@ -4,30 +4,12 @@ import toast from 'react-hot-toast';
 import api from '../../services/api';
 import CategorySelect from '../../components/common/CategorySelect';
 import LoadingIndicator from '../../components/common/LoadingIndicator';
-
-const DEFAULT_CATEGORIES = [
-  'Aadhaar Card',
-  'PAN Card',
-  'Voter ID Card',
-  'Passport',
-  'Driving Licence',
-  'Birth Certificate',
-  'Marriage Certificate',
-  'Education Certificates',
-  'Marksheet',
-  'Bank Documents',
-  'Insurance Documents',
-  'Property Documents',
-  'Medical Documents',
-  'Electricity Bills',
-  'Utility Bills',
-  'Other Documents'
-];
+import { DEFAULT_DOCUMENT_CATEGORIES } from '../../constants/documentCategories';
 
 export default function UploadPage() {
   const [files, setFiles] = useState([]);
   const [members, setMembers] = useState([]);
-  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+  const [categories, setCategories] = useState(DEFAULT_DOCUMENT_CATEGORIES);
   const [metadata, setMetadata] = useState({});
   const [progress, setProgress] = useState(0);
   const [loadingOptions, setLoadingOptions] = useState(true);
@@ -41,7 +23,7 @@ export default function UploadPage() {
     });
     const categoriesRequest = api.get('/categories').then(({ data }) => {
       const familyCategories = (data.categories || []).map(category => category.name);
-      if (active) setCategories([...new Set([...DEFAULT_CATEGORIES, ...familyCategories])]);
+      if (active) setCategories([...new Set([...DEFAULT_DOCUMENT_CATEGORIES, ...familyCategories])]);
     }).catch(error => {
       if (active) toast.error(error.response?.data?.message || 'Could not load custom categories');
     });

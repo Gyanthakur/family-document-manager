@@ -1,5 +1,12 @@
 # Family Document Manager
 
+
+<img width="1535" height="1024" alt="Family Document Management Logo" src="https://github.com/user-attachments/assets/05e609b7-00f7-460e-941f-d321e1619bc4" />
+
+
+<img width="1918" height="874" alt="ezgif com-gif-maker" src="https://github.com/user-attachments/assets/2981f558-6e40-42f8-bb66-4633e9cc6abb" />
+
+
 A MERN application for securely organizing documents for a family. It includes account authentication, family-based access control, private Cloudinary uploads, document search and downloads, admin tools, profile settings, responsive layouts, and six selectable themes.
 
 ## Features

@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, Download, FileText, FolderOpen, HardDrive, Sha
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import LoadingIndicator from '../../components/common/LoadingIndicator';
 
 function formatDate(value) {
   return value ? new Date(value).toLocaleDateString() : 'Not set';
@@ -95,7 +96,7 @@ export default function DocumentPreviewPage() {
     }
   };
 
-  if (loading) return <div className="empty" role="status">Loading document preview...</div>;
+  if (loading) return <LoadingIndicator label="Loading document preview..." />;
   if (loadError) return <section className="document-preview-page"><div className="page-heading"><button className="preview-back" onClick={() => navigate(-1)}><ArrowLeft size={17}/> Back</button></div><div className="empty error-state"><p>{loadError}</p><button className="primary" onClick={() => navigate(-1)}>Return to documents</button></div></section>;
   if (!document) return null;
 

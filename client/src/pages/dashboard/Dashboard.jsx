@@ -1,22 +1,45 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Files, Users, Image, FileText, AlertTriangle, Clock3, Upload } from 'lucide-react';
+import { Files, Users, Image, FileText, AlertTriangle, Clock3, Upload, LoaderCircle } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import LoadingIndicator from '../../components/common/LoadingIndicator';
 
 export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [stats, setStats] = useState({});
   const [documents, setDocuments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
   const [previews, setPreviews] = useState({});
   const [previewErrors, setPreviewErrors] = useState({});
   useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    setLoading(true);
+    setLoadError('');
     const load = user?.role === 'admin'
-      ? api.get('/admin/dashboard').then(({ data }) => { setStats(data.stats); setDocuments(data.recentDocuments); })
-      : Promise.all([api.get('/documents/stats'), api.get('/documents/family', { params: { scope: 'family', limit: 8 } })]).then(([a, b]) => { setStats(a.data); setDocuments(b.data.documents); });
-    load.catch(() => {});
-  }, [user]);
+      ? api.get('/admin/dashboard', { signal: controller.signal }).then(({ data }) => {
+        if (active) { setStats(data.stats); setDocuments(data.recentDocuments); }
+      })
+      : Promise.all([
+        api.get('/documents/stats', { signal: controller.signal }),
+        api.get('/documents/family', { params: { scope: 'family', limit: 8 }, signal: controller.signal })
+      ]).then(([statsResponse, documentsResponse]) => {
+        if (active) { setStats(statsResponse.data); setDocuments(documentsResponse.data.documents); }
+      });
+    load.catch(error => {
+      if (active) setLoadError(error.response?.data?.message || 'Unable to load the dashboard. Try again.');
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [user, refreshKey]);
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -55,6 +78,9 @@ export default function Dashboard() {
     [stats.expiredDocuments ?? stats.expired ?? 0, 'Expired', AlertTriangle],
     [stats.expiringSoon ?? 0, 'Expiring Soon', Clock3]
   ];
+  if (loading) return <LoadingIndicator label="Loading dashboard..." />;
+  if (loadError) return <div className="empty error-state"><p>{loadError}</p><button className="primary" onClick={() => setRefreshKey(value => value + 1)}>Retry</button></div>;
+
   return (
     <div>
       <div className="welcome">
@@ -75,7 +101,9 @@ export default function Dashboard() {
               {isImage && previewUrl
                 ? <img src={previewUrl} alt={`Preview of ${doc.title}`} />
                 : isImage
-                  ? <span>{previewErrors[doc._id] ? 'Preview unavailable' : 'Loading preview...'}</span>
+                  ? previewErrors[doc._id]
+                    ? <span>Preview unavailable</span>
+                    : <span className="document-preview-loading"><LoaderCircle className="loading-indicator-icon" size={16}/> Loading preview...</span>
                   : <><FileText size={28}/><span>PDF</span></>}
             </div>
             <h3>{doc.title}</h3><p>{doc.category}</p>

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import LoadingIndicator from '../../components/common/LoadingIndicator';
 
 export default function DocumentsPage({ admin = false, family = false }) {
   const { user } = useAuth();
@@ -75,7 +76,7 @@ export default function DocumentsPage({ admin = false, family = false }) {
         <input className="search" type="search" aria-label="Search documents" placeholder="Search title, file name, category, tags or family member..." value={search} onChange={e => setSearch(e.target.value)} />
         {search && <button className="clear-search" type="button" onClick={() => setSearch('')}>Clear</button>}
       </div>
-      {loading ? <div className="empty" role="status" aria-live="polite">Searching documents...</div> : loadError ? <div className="empty error-state"><p>{loadError}</p><button className="primary" onClick={() => setRefreshKey(value => value + 1)}>Retry</button></div> : !documents.length ? <div className="empty" role="status" aria-live="polite">{search.trim() ? `No documents found for “${search.trim()}”.` : 'No documents found'}</div> :
+      {loading ? <LoadingIndicator label="Loading documents..." /> : loadError ? <div className="empty error-state"><p>{loadError}</p><button className="primary" onClick={() => setRefreshKey(value => value + 1)}>Retry</button></div> : !documents.length ? <div className="empty" role="status" aria-live="polite">{search.trim() ? `No documents found for “${search.trim()}”.` : 'No documents found'}</div> :
         <div className="table-wrap"><table><thead><tr><th>Document</th><th>Category</th><th>Owner</th><th>Type</th><th>Expiry</th><th>Actions</th></tr></thead>
           <tbody>{documents.map(doc => {
             const ownerId = typeof doc.memberId === 'object' ? doc.memberId?._id : doc.memberId;

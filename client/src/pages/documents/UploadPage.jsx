@@ -3,6 +3,7 @@ import { UploadCloud, X, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import CategorySelect from '../../components/common/CategorySelect';
+import LoadingIndicator from '../../components/common/LoadingIndicator';
 
 const DEFAULT_CATEGORIES = [
   'Aadhaar Card',
@@ -29,15 +30,25 @@ export default function UploadPage() {
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [metadata, setMetadata] = useState({});
   const [progress, setProgress] = useState(0);
+  const [loadingOptions, setLoadingOptions] = useState(true);
 
   useEffect(() => {
-    api.get('/family/members').then(({ data }) => setMembers(data.members)).catch(() => {});
-    api.get('/categories').then(({ data }) => {
-      const familyCategories = (data.categories || []).map(category => category.name);
-      setCategories([...new Set([...DEFAULT_CATEGORIES, ...familyCategories])]);
+    let active = true;
+    const membersRequest = api.get('/family/members').then(({ data }) => {
+      if (active) setMembers(data.members);
     }).catch(error => {
-      toast.error(error.response?.data?.message || 'Could not load custom categories');
+      if (active) toast.error(error.response?.data?.message || 'Could not load family members');
     });
+    const categoriesRequest = api.get('/categories').then(({ data }) => {
+      const familyCategories = (data.categories || []).map(category => category.name);
+      if (active) setCategories([...new Set([...DEFAULT_CATEGORIES, ...familyCategories])]);
+    }).catch(error => {
+      if (active) toast.error(error.response?.data?.message || 'Could not load custom categories');
+    });
+    Promise.all([membersRequest, categoriesRequest]).finally(() => {
+      if (active) setLoadingOptions(false);
+    });
+    return () => { active = false; };
   }, []);
 
   const addFiles = list => setFiles(current => [...current, ...Array.from(list)]);
@@ -78,6 +89,7 @@ export default function UploadPage() {
   return (
     <section>
       <div className="page-heading"><div><h1>Upload Documents</h1><p>Add multiple images and PDFs at once</p></div></div>
+      {loadingOptions && <LoadingIndicator compact label="Loading family members and categories..." />}
       <form onSubmit={submit}>
         <label className="dropzone" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
           <UploadCloud size={38}/>

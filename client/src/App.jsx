@@ -3,6 +3,7 @@ import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import AppLayout from './layouts/AppLayout';
+import LoadingIndicator from './components/common/LoadingIndicator';
 import AuthPage from './pages/auth/AuthPage';
 import Dashboard from './pages/dashboard/Dashboard';
 import DocumentsPage from './pages/documents/DocumentsPage';
@@ -17,7 +18,7 @@ import ActivityPage from './pages/admin/ActivityPage';
 
 function Protected({ children, admin }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="loading" role="status" aria-live="polite">Loading vault...</div>;
+  if (loading) return <LoadingIndicator label="Loading vault..." fullScreen />;
   if (!user) return <Navigate to="/login" replace />;
   if (admin && user.role !== 'admin') return <Navigate to="/dashboard" replace />;
   return children;
@@ -25,7 +26,7 @@ function Protected({ children, admin }) {
 
 function AppRoutes() {
   const { user, loading } = useAuth();
-  if (loading) return <div className="loading" role="status" aria-live="polite">Loading vault...</div>;
+  if (loading) return <LoadingIndicator label="Loading vault..." fullScreen />;
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} /> : <AuthPage mode="login"/>}/>

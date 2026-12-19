@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Copy, Trash2, UserRound, UsersRound } from 'lucide-react';
+import { Camera, Copy, LoaderCircle, Trash2, UserRound, UsersRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import ProfileAvatar from '../../components/common/ProfileAvatar';
+import LoadingIndicator from '../../components/common/LoadingIndicator';
 
 const relationships = ['Father', 'Mother', 'Husband', 'Wife', 'Brother', 'Sister', 'Son', 'Daughter', 'Grandfather', 'Grandmother', 'Other'];
 
@@ -134,7 +135,7 @@ export default function SettingsPage() {
         </button>
       </div>
 
-      {loading ? <div className="panel empty">Loading account details...</div> : activeTab === 'profile' ? (
+      {loading ? <div className="panel"><LoadingIndicator label="Loading account details..." /></div> : activeTab === 'profile' ? (
         <div className="settings-panel" role="tabpanel">
           <div className="settings-panel-heading">
             <div className="settings-panel-icon"><UserRound size={20}/></div>
@@ -147,7 +148,8 @@ export default function SettingsPage() {
               <p>JPG, PNG, or WEBP. Maximum file size: 5 MB.</p>
               <div className="profile-photo-actions">
                 <button className="profile-photo-button" type="button" onClick={() => imageInput.current?.click()} disabled={uploadingImage}>
-                  <Camera size={16}/>{uploadingImage ? 'Uploading...' : user?.profileImage ? 'Change photo' : 'Add photo'}
+                  {uploadingImage ? <LoaderCircle className="loading-indicator-icon" size={16}/> : <Camera size={16}/>}
+                  {uploadingImage ? 'Uploading...' : user?.profileImage ? 'Change photo' : 'Add photo'}
                 </button>
                 {user?.profileImage && <button className="profile-photo-button remove" type="button" onClick={removeProfileImage} disabled={uploadingImage}><Trash2 size={16}/>Remove</button>}
               </div>

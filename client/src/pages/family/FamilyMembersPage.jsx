@@ -4,13 +4,27 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import ProfileAvatar from '../../components/common/ProfileAvatar';
 import { useAuth } from '../../context/AuthContext';
+import LoadingIndicator from '../../components/common/LoadingIndicator';
 
 export default function FamilyMembersPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [members, setMembers] = useState([]);
   const [form, setForm] = useState({ name: '', email: '', phone: '', relationship: 'Other' });
-  const load = () => api.get('/family/members').then(({ data }) => setMembers(data.members)).catch(() => {});
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const load = async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const { data } = await api.get('/family/members');
+      setMembers(data.members);
+    } catch (error) {
+      setLoadError(error.response?.data?.message || 'Unable to load family members. Try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
   useEffect(() => { load(); }, []);
   const add = async e => {
     e.preventDefault();
@@ -39,13 +53,13 @@ export default function FamilyMembersPage() {
         </label>
         <button className="primary">Add member</button>
       </form>
-      <div className="member-grid">{members.map(member => {
+      {loading ? <LoadingIndicator label="Loading family members..." /> : loadError ? <div className="empty error-state"><p>{loadError}</p><button className="primary" onClick={load}>Retry</button></div> : !members.length ? <div className="empty">No family members found</div> : <div className="member-grid">{members.map(member => {
         const isCurrentUser = String(member._id) === String(user?._id || user?.id);
         return <article className="member-card" key={member._id}>
           <ProfileAvatar className="member-avatar" name={member.name} imageId={member.profileImage} imagePath={`/auth/profile-image/${member._id}`} editable={isCurrentUser} onEdit={() => navigate('/settings')} />
           <h3>{member.name}</h3><p>{member.email}</p><span>{member.relationship}</span><small>{member.isActive ? 'Active' : 'Inactive'}</small>
         </article>;
-      })}</div>
+      })}</div>}
     </section>
   );
 }

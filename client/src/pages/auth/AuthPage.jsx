@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { LoaderCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import ThemeToggle from '../../components/common/ThemeToggle';
 import BrandLogo from '../../components/common/BrandLogo';
@@ -58,7 +59,7 @@ export default function AuthPage({ mode }) {
             <input name="inviteCode" value={form.inviteCode} onChange={update} />
           </label>
         </fieldset>}
-        <button className="primary" disabled={loading}>{loading ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}</button>
+        <button className="primary" disabled={loading}>{loading ? <><LoaderCircle className="loading-indicator-icon" size={16}/> Please wait...</> : isRegister ? 'Create account' : 'Sign in'}</button>
         <p>{isRegister ? 'Already have an account?' : 'New to the family vault?' } <Link to={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign in' : 'Create account'}</Link></p>
       </form>
     </div>

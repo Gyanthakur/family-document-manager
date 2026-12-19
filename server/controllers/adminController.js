@@ -7,14 +7,16 @@ import { logActivity } from '../utils/activity.js';
 export const dashboard = asyncHandler(async (req, res) => {
   const now = new Date();
   const soon = new Date(now.getTime() + 90 * 86400000);
-  const [documents, members, expired, expiringSoon, recent] = await Promise.all([
+  const [documents, members, images, pdfs, expired, expiringSoon, recent] = await Promise.all([
     Document.countDocuments({ familyId: req.user.familyId }),
     User.countDocuments({ familyId: req.user.familyId, isActive: true }),
+    Document.countDocuments({ familyId: req.user.familyId, fileType: 'image' }),
+    Document.countDocuments({ familyId: req.user.familyId, fileType: 'pdf' }),
     Document.countDocuments({ familyId: req.user.familyId, expiryDate: { $lt: now } }),
     Document.countDocuments({ familyId: req.user.familyId, expiryDate: { $gte: now, $lte: soon } }),
     Document.find({ familyId: req.user.familyId }).populate('memberId', 'name').sort('-createdAt').limit(8)
   ]);
-  res.json({ stats: { documents, members, expired, expiringSoon }, recentDocuments: recent });
+  res.json({ stats: { documents, members, totalImages: images, totalPdfs: pdfs, expired, expiringSoon }, recentDocuments: recent });
 });
 
 export const allDocuments = asyncHandler(async (req, res) => {

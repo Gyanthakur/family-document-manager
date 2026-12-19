@@ -17,7 +17,7 @@ import ActivityPage from './pages/admin/ActivityPage';
 
 function Protected({ children, admin }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="loading">Loading vault...</div>;
+  if (loading) return <div className="loading" role="status" aria-live="polite">Loading vault...</div>;
   if (!user) return <Navigate to="/login" replace />;
   if (admin && user.role !== 'admin') return <Navigate to="/dashboard" replace />;
   return children;
@@ -25,7 +25,7 @@ function Protected({ children, admin }) {
 
 function AppRoutes() {
   const { user, loading } = useAuth();
-  if (loading) return <div className="loading">Loading vault...</div>;
+  if (loading) return <div className="loading" role="status" aria-live="polite">Loading vault...</div>;
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} /> : <AuthPage mode="login"/>}/>

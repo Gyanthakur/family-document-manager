@@ -16,6 +16,10 @@ export default function AuthPage({ mode }) {
 
   const submit = async e => {
     e.preventDefault();
+    if (isRegister && !form.familyName.trim() && !form.inviteCode.trim()) {
+      toast.error('Enter a family name or invite code');
+      return;
+    }
     setLoading(true);
     try {
       const data = isRegister ? await register(form) : await login(form);
@@ -35,13 +39,25 @@ export default function AuthPage({ mode }) {
       <form className="auth-card" onSubmit={submit}>
         <BrandLogo centered />
         <h1>{isRegister ? 'Create your vault' : 'Welcome back'}</h1>
-        {isRegister && <input name="name" placeholder="Full name" value={form.name} onChange={update} required />}
-        <input name="email" type="email" placeholder="Email address" value={form.email} onChange={update} required />
-        <input name="password" type="password" placeholder="Password" value={form.password} onChange={update} required />
-        {isRegister && <>
-          <input name="familyName" placeholder="New family name (leave blank if joining)" value={form.familyName} onChange={update} />
-          <input name="inviteCode" placeholder="Existing family invite code" value={form.inviteCode} onChange={update} />
-        </>}
+        {isRegister && <label className="auth-field"><span>Full name <span className="required-mark" aria-hidden="true">*</span></span>
+          <input name="name" autoComplete="name" value={form.name} onChange={update} required />
+        </label>}
+        <label className="auth-field"><span>Email address <span className="required-mark" aria-hidden="true">*</span></span>
+          <input name="email" type="email" autoComplete="email" value={form.email} onChange={update} required />
+        </label>
+        <label className="auth-field"><span>Password <span className="required-mark" aria-hidden="true">*</span></span>
+          <input name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} value={form.password} onChange={update} required />
+        </label>
+        {isRegister && <fieldset className="auth-family-fieldset">
+          <legend>Family name or invite code <span className="required-mark" aria-hidden="true">*</span></legend>
+          <p>Enter a family name to create a vault, or an invite code to join one.</p>
+          <label className="auth-field"><span>New family name</span>
+            <input name="familyName" value={form.familyName} onChange={update} />
+          </label>
+          <label className="auth-field"><span>Existing family invite code</span>
+            <input name="inviteCode" value={form.inviteCode} onChange={update} />
+          </label>
+        </fieldset>}
         <button className="primary" disabled={loading}>{loading ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}</button>
         <p>{isRegister ? 'Already have an account?' : 'New to the family vault?' } <Link to={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign in' : 'Create account'}</Link></p>
       </form>

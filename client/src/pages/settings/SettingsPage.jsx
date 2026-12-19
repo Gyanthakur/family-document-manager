@@ -155,7 +155,7 @@ export default function SettingsPage() {
             </div>
           </div>
           <form className="settings-form" onSubmit={saveProfile}>
-            <label className="field-label">Full name
+            <label className="field-label"><span>Full name <span className="required-mark" aria-hidden="true">*</span></span>
               <input value={profile.name} onChange={event => setProfile({ ...profile, name: event.target.value })} required autoComplete="name"/>
             </label>
             <label className="field-label">Email address
@@ -179,8 +179,8 @@ export default function SettingsPage() {
             <div><h2>Family information</h2><p>Family members use the invite code to join this vault.</p></div>
           </div>
           <form className="settings-form" onSubmit={saveFamily}>
-            <label className="field-label">Family name
-              <input value={family.familyName} onChange={event => setFamily({ ...family, familyName: event.target.value })} readOnly={!isAdmin} required/>
+            <label className="field-label"><span>Family name {isAdmin && <span className="required-mark" aria-hidden="true">*</span>}</span>
+              <input value={family.familyName} onChange={event => setFamily({ ...family, familyName: event.target.value })} readOnly={!isAdmin} required={isAdmin}/>
             </label>
             <label className="field-label">Family invite code
               <span className="invite-code-field">

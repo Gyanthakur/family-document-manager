@@ -81,9 +81,9 @@ export default function UploadPage() {
       <form onSubmit={submit}>
         <label className="dropzone" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
           <UploadCloud size={38}/>
-          <strong>Drop files here or browse</strong>
+          <strong>Drop files here or browse <span className="required-mark" aria-hidden="true">*</span></strong>
           <span>JPG, PNG, WEBP or PDF, up to 25 MB each</span>
-          <input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={e => addFiles(e.target.files)} />
+          <input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf" aria-required="true" onChange={e => addFiles(e.target.files)} />
         </label>
         {files.map((file, i) => <article className="upload-row" key={`${file.name}-${i}`}>
           <div className="upload-file">

@@ -25,10 +25,18 @@ export default function FamilyMembersPage() {
     <section>
       <div className="page-heading"><div><h1>Family Members</h1><p>Manage people who can access this vault</p></div></div>
       <form className="inline-form" onSubmit={add}>
-        <input placeholder="Full name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} required />
-        <input type="email" placeholder="Email" value={form.email} onChange={e => setForm({...form, email: e.target.value})} required />
-        <input placeholder="Phone" value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} />
-        <select value={form.relationship} onChange={e => setForm({...form, relationship: e.target.value})}>{['Father','Mother','Husband','Wife','Brother','Sister','Son','Daughter','Grandfather','Grandmother','Other'].map(v => <option key={v}>{v}</option>)}</select>
+        <label className="field-label"><span>Full name <span className="required-mark" aria-hidden="true">*</span></span>
+          <input placeholder="Full name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} required />
+        </label>
+        <label className="field-label"><span>Email <span className="required-mark" aria-hidden="true">*</span></span>
+          <input type="email" placeholder="Email" value={form.email} onChange={e => setForm({...form, email: e.target.value})} required />
+        </label>
+        <label className="field-label">Phone
+          <input placeholder="Phone" value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} />
+        </label>
+        <label className="field-label">Relationship
+          <select value={form.relationship} onChange={e => setForm({...form, relationship: e.target.value})}>{['Father','Mother','Husband','Wife','Brother','Sister','Son','Daughter','Grandfather','Grandmother','Other'].map(v => <option key={v}>{v}</option>)}</select>
+        </label>
         <button className="primary">Add member</button>
       </form>
       <div className="member-grid">{members.map(member => {

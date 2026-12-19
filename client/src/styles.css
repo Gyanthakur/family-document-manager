@@ -415,6 +415,7 @@ input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px 
 input[type="date"] { color-scheme: inherit; }
 select option { background: var(--surface); color: var(--text); }
 .field-label { display: grid; gap: 7px; min-width: 0; color: var(--muted); font-size: 11px; font-weight: 680; }
+.required-mark { margin-left: 3px; color: #dc2626; font-size: 13px; font-weight: 850; }
 
 .table-wrap { overflow-x: auto; padding: 0; }
 table { width: 100%; min-width: 780px; border-collapse: collapse; }
@@ -459,6 +460,7 @@ td small { margin-top: 4px; color: var(--muted); font-size: 11px; overflow-wrap:
 }
 .dropzone:hover { border-color: var(--primary); background: var(--primary-soft); }
 .dropzone strong { color: var(--text); font-size: 15px; }
+.dropzone .required-mark { color: #dc2626; }
 .dropzone span { color: var(--muted); font-size: 12px; }
 .dropzone input { display: none; }
 .upload-row {
@@ -603,7 +605,12 @@ td small { margin-top: 4px; color: var(--muted); font-size: 11px; overflow-wrap:
 .auth-theme-toggle { position: absolute; top: 20px; right: 22px; }
 .auth-card { width: min(100%, 440px); padding: clamp(24px, 5vw, 38px); border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-raised); }
 .auth-card h1 { margin: 23px 0 22px; text-align: center; }
-.auth-card input { margin-bottom: 11px; }
+.auth-field { display: grid; gap: 6px; margin-bottom: 11px; color: var(--muted); font-size: 11px; font-weight: 680; }
+.auth-card .auth-field input { margin-bottom: 0; }
+.auth-family-fieldset { min-width: 0; margin: 0 0 11px; padding: 0; border: 0; }
+.auth-family-fieldset legend { margin-bottom: 6px; padding: 0; color: var(--text); font-size: 12px; font-weight: 700; }
+.auth-card .auth-family-fieldset > p { margin: 0 0 12px; color: var(--muted); text-align: left; font-size: 11px; line-height: 1.5; }
+.auth-family-fieldset .auth-field:last-child { margin-bottom: 0; }
 .auth-card .primary { width: 100%; margin-top: 5px; }
 .auth-card p { margin: 18px 0 0; color: var(--muted); text-align: center; font-size: 13px; }
 .auth-card a { color: var(--primary); font-weight: 700; text-decoration: none; }

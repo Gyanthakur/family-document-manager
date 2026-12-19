@@ -606,7 +606,8 @@ td small { margin-top: 4px; color: var(--muted); font-size: 11px; overflow-wrap:
 .footer-separator { color: var(--primary); }
 .footer-signoff { gap: 9px; }
 .footer-credit { color: var(--muted); }
-.signature-3d { display: inline-block; color: var(--primary); font-size: 15px; font-weight: 850; letter-spacing: -.045em; line-height: 1.2; text-shadow: 0 1px 0 color-mix(in srgb, var(--primary) 75%, #172554), 0 2px 0 color-mix(in srgb, var(--primary) 65%, #172554), 0 3px 0 color-mix(in srgb, var(--primary) 52%, #172554), 0 5px 6px color-mix(in srgb, var(--primary) 30%, transparent); transform: perspective(120px) rotateX(10deg) skewX(-5deg); }
+.signature-3d { position: relative; display: inline-block; padding: 0 3px 5px; color: var(--primary); font-family: "Segoe Script", "Brush Script MT", "URW Chancery L", cursive; font-size: 23px; font-style: italic; font-weight: 650; letter-spacing: -.055em; line-height: 1; text-shadow: 0 2px 5px color-mix(in srgb, var(--primary) 22%, transparent); transform: rotate(-4deg); }
+.signature-3d::after { position: absolute; right: 0; bottom: 1px; left: 8%; height: 2px; border-radius: 50%; background: currentColor; content: ""; transform: rotate(-3deg) skewX(-35deg); }
 .auth-page { position: relative; display: grid; min-height: 100vh; min-height: 100dvh; place-items: center; padding: 32px 16px 88px; background: radial-gradient(ellipse at top left, var(--primary-soft), transparent 46%), var(--page); }
 .auth-theme-toggle { position: absolute; top: 20px; right: 22px; }
 .auth-card { width: min(100%, 440px); padding: clamp(24px, 5vw, 38px); border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-raised); }
@@ -695,7 +696,7 @@ td small { margin-top: 4px; color: var(--muted); font-size: 11px; overflow-wrap:
   .content { min-height: calc(100vh - 60px); min-height: calc(100dvh - 60px); padding: 24px 16px 34px; }
   .app-footer { align-items: flex-start; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 15px; }
   .auth-footer { right: 13px; bottom: 10px; left: 13px; align-items: center; flex-direction: row; gap: 8px; padding-top: 10px; font-size: 10px; }
-  .signature-3d { font-size: 14px; }
+  .signature-3d { font-size: 21px; }
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .stat-card { padding: 15px; }
   .stat-card span { font-size: 23px; }

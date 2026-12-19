@@ -6,6 +6,7 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   password: { type: String, required: true, select: false },
   profileImage: { type: String, default: '' },
+  profileImageMimeType: { type: String, default: '' },
   phone: { type: String, default: '' },
   role: { type: String, enum: ['admin', 'member'], default: 'member' },
   familyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Family', required: true },

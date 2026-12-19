@@ -6,8 +6,10 @@ import AppLayout from './layouts/AppLayout';
 import AuthPage from './pages/auth/AuthPage';
 import Dashboard from './pages/dashboard/Dashboard';
 import DocumentsPage from './pages/documents/DocumentsPage';
+import DocumentPreviewPage from './pages/documents/DocumentPreviewPage';
 import UploadPage from './pages/documents/UploadPage';
 import ExpiringPage from './pages/documents/ExpiringPage';
+import HowToUsePage from './pages/HowToUsePage';
 import FamilyMembersPage from './pages/family/FamilyMembersPage';
 import CategoriesPage from './pages/settings/CategoriesPage';
 import SettingsPage from './pages/settings/SettingsPage';
@@ -30,7 +32,10 @@ function AppRoutes() {
       <Route path="/register" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} /> : <AuthPage mode="register"/>}/>
       <Route element={<Protected><AppLayout /></Protected>}>
         <Route path="/dashboard" element={<Dashboard/>}/>
+        <Route path="/documents/:id" element={<DocumentPreviewPage/>}/>
         <Route path="/documents" element={<DocumentsPage/>}/>
+        <Route path="/family-documents" element={<DocumentsPage family/>}/>
+        <Route path="/how-to-use" element={<HowToUsePage/>}/>
         <Route path="/upload" element={<UploadPage/>}/>
         <Route path="/expiring" element={<ExpiringPage/>}/>
         <Route path="/categories" element={<CategoriesPage/>}/>

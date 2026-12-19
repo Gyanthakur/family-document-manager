@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Copy, UserRound, UsersRound } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Camera, Copy, Trash2, UserRound, UsersRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
+import ProfileAvatar from '../../components/common/ProfileAvatar';
 
 const relationships = ['Father', 'Mother', 'Husband', 'Wife', 'Brother', 'Sister', 'Son', 'Daughter', 'Grandfather', 'Grandmother', 'Other'];
 
@@ -14,6 +15,8 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingFamily, setSavingFamily] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const imageInput = useRef(null);
   const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
@@ -52,6 +55,45 @@ export default function SettingsPage() {
       toast.error(error.response?.data?.message || 'Could not save profile');
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const uploadProfileImage = async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast.error('Choose a JPG, PNG, or WEBP image');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Profile photo must be 5 MB or smaller');
+      event.target.value = '';
+      return;
+    }
+
+    const form = new FormData();
+    form.append('image', file);
+    setUploadingImage(true);
+    try {
+      const { data } = await api.post('/auth/profile-image', form);
+      updateUser(data.user);
+      toast.success('Profile photo updated');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not upload profile photo');
+    } finally {
+      setUploadingImage(false);
+      event.target.value = '';
+    }
+  };
+
+  const removeProfileImage = async () => {
+    try {
+      const { data } = await api.delete('/auth/profile-image');
+      updateUser(data.user);
+      toast.success('Profile photo removed');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not remove profile photo');
     }
   };
 
@@ -97,6 +139,20 @@ export default function SettingsPage() {
           <div className="settings-panel-heading">
             <div className="settings-panel-icon"><UserRound size={20}/></div>
             <div><h2>Personal information</h2><p>Update the details associated with your account.</p></div>
+          </div>
+          <div className="profile-photo-card">
+            <ProfileAvatar className="settings-avatar" name={profile.name || user?.name} imageId={user?.profileImage} imagePath="/auth/profile-image" editable onEdit={() => imageInput.current?.click()} />
+            <div className="profile-photo-content">
+              <strong>Profile photo</strong>
+              <p>JPG, PNG, or WEBP. Maximum file size: 5 MB.</p>
+              <div className="profile-photo-actions">
+                <button className="profile-photo-button" type="button" onClick={() => imageInput.current?.click()} disabled={uploadingImage}>
+                  <Camera size={16}/>{uploadingImage ? 'Uploading...' : user?.profileImage ? 'Change photo' : 'Add photo'}
+                </button>
+                {user?.profileImage && <button className="profile-photo-button remove" type="button" onClick={removeProfileImage} disabled={uploadingImage}><Trash2 size={16}/>Remove</button>}
+              </div>
+              <input ref={imageInput} className="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadProfileImage} />
+            </div>
           </div>
           <form className="settings-form" onSubmit={saveProfile}>
             <label className="field-label">Full name

@@ -41,7 +41,7 @@ export const addMember = asyncHandler(async (req, res) => {
 export const updateMember = asyncHandler(async (req, res) => {
   const user = await User.findOne({ _id: req.params.id, familyId: req.user.familyId });
   if (!user) return res.status(404).json({ message: 'Family member not found' });
-  ['name', 'phone', 'relationship', 'isActive', 'profileImage'].forEach(key => {
+  ['name', 'phone', 'relationship', 'isActive'].forEach(key => {
     if (req.body[key] !== undefined) user[key] = req.body[key];
   });
   await user.save();

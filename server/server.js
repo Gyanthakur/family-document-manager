@@ -35,7 +35,10 @@ app.get('/', (req, res) => res.send('Family document manager api running success
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use((req, res) => res.status(404).json({ message: 'API route not found' }));
 app.use((error, req, res, next) => {
-  if (error.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ message: 'A file exceeds the 25 MB limit' });
+  if (error.code === 'LIMIT_FILE_SIZE') {
+    const profileImageUpload = req.originalUrl.startsWith('/api/auth/profile-image');
+    return res.status(413).json({ message: profileImageUpload ? 'Profile photo exceeds the 5 MB limit' : 'A file exceeds the 25 MB limit' });
+  }
   console.error(error.message);
   res.status(error.status || 500).json({ message: error.message || 'Server error' });
 });

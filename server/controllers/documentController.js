@@ -99,9 +99,10 @@ export const uploadDocuments = asyncHandler(async (req, res) => {
 });
 
 export const listDocuments = asyncHandler(async (req, res) => {
-  const { search, category, fileType, memberId, expiry, favorite, page = 1, limit = 20, sort = '-createdAt' } = req.query;
+  const { search, category, fileType, memberId, expiry, favorite, scope, page = 1, limit = 20, sort = '-createdAt' } = req.query;
   const query = { familyId: req.user.familyId };
-  if (req.user.role !== 'admin') query.memberId = req.user._id;
+  const familyScope = scope === 'family' || req.path === '/family';
+  if (req.user.role !== 'admin' && !familyScope) query.memberId = req.user._id;
   const searchText = String(search || '').trim().slice(0, 100);
   if (searchText) {
     const escapedSearch = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -130,9 +131,11 @@ export const listDocuments = asyncHandler(async (req, res) => {
 });
 
 export const getDocument = asyncHandler(async (req, res) => {
-  const document = await Document.findOne({ _id: req.params.id, familyId: req.user.familyId });
+  const document = await Document.findOne({ _id: req.params.id, familyId: req.user.familyId })
+    .populate('memberId', 'name email')
+    .populate('uploadedBy', 'name');
   if (!document) return res.status(404).json({ message: 'Document not found' });
-  if (req.user.role !== 'admin' && document.memberId.toString() !== req.user._id.toString()) return res.status(403).json({ message: 'Access denied' });
+  if (req.user.role !== 'admin' && req.query.scope !== 'family' && document.memberId._id.toString() !== req.user._id.toString()) return res.status(403).json({ message: 'Access denied' });
   await logActivity({ userId: req.user._id, familyId: req.user.familyId, documentId: document._id, action: 'document_viewed', description: `Viewed ${document.title}` });
   res.json({ document });
 });
@@ -183,7 +186,7 @@ function getContentDisposition(fileName) {
 export const accessUrl = asyncHandler(async (req, res) => {
   const document = await Document.findOne({ _id: req.params.id, familyId: req.user.familyId });
   if (!document) return res.status(404).json({ message: 'Document not found' });
-  if (req.user.role !== 'admin' && document.memberId.toString() !== req.user._id.toString()) return res.status(403).json({ message: 'Access denied' });
+  if (req.user.role !== 'admin' && req.query.scope !== 'family' && document.memberId.toString() !== req.user._id.toString()) return res.status(403).json({ message: 'Access denied' });
   const expiresAt = Math.floor(Date.now() / 1000) + 900;
   const format = getDocumentFormat(document);
   const url = cloudinary.utils.private_download_url(document.cloudinaryPublicId, format, {
@@ -194,10 +197,34 @@ export const accessUrl = asyncHandler(async (req, res) => {
   res.json({ url, expiresAt });
 });
 
+export const previewDocument = asyncHandler(async (req, res) => {
+  const document = await Document.findOne({ _id: req.params.id, familyId: req.user.familyId });
+  if (!document) return res.status(404).json({ message: 'Document not found' });
+  if (req.user.role !== 'admin' && req.query.scope !== 'family' && document.memberId.toString() !== req.user._id.toString()) return res.status(403).json({ message: 'Access denied' });
+  if (!['image', 'pdf'].includes(document.fileType)) return res.status(415).json({ message: 'This file type cannot be previewed' });
+
+  const expiresAt = Math.floor(Date.now() / 1000) + 900;
+  const signedUrl = cloudinary.utils.private_download_url(document.cloudinaryPublicId, getDocumentFormat(document), {
+    resource_type: document.cloudinaryResourceType,
+    type: 'authenticated',
+    expires_at: expiresAt
+  });
+  const fileResponse = await fetch(signedUrl);
+  if (!fileResponse.ok || !fileResponse.body) {
+    throw new Error(`Private image retrieval failed with HTTP ${fileResponse.status}`);
+  }
+
+  res.setHeader('Content-Type', document.mimeType);
+  res.setHeader('Content-Disposition', 'inline');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  await pipeline(Readable.fromWeb(fileResponse.body), res);
+});
+
 export const downloadUrl = asyncHandler(async (req, res) => {
   const document = await Document.findOne({ _id: req.params.id, familyId: req.user.familyId });
   if (!document) return res.status(404).json({ message: 'Document not found' });
-  if (req.user.role !== 'admin' && document.memberId.toString() !== req.user._id.toString()) return res.status(403).json({ message: 'Access denied' });
+  if (req.user.role !== 'admin' && req.query.scope !== 'family' && document.memberId.toString() !== req.user._id.toString()) return res.status(403).json({ message: 'Access denied' });
   const expiresAt = Math.floor(Date.now() / 1000) + 900;
   const format = getDocumentFormat(document);
   const fileName = getDownloadFileName(document, format);
@@ -221,7 +248,6 @@ export const downloadUrl = asyncHandler(async (req, res) => {
 
 export const stats = asyncHandler(async (req, res) => {
   const base = { familyId: req.user.familyId };
-  if (req.user.role !== 'admin') base.memberId = req.user._id;
   const now = new Date();
   const soon = new Date(now.getTime() + 90 * 86400000);
   const [total, images, pdfs, expired, expiringSoon] = await Promise.all([

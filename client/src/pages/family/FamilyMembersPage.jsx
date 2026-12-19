@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import ProfileAvatar from '../../components/common/ProfileAvatar';
+import { useAuth } from '../../context/AuthContext';
 
 export default function FamilyMembersPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [members, setMembers] = useState([]);
   const [form, setForm] = useState({ name: '', email: '', phone: '', relationship: 'Other' });
   const load = () => api.get('/family/members').then(({ data }) => setMembers(data.members)).catch(() => {});
@@ -26,7 +31,13 @@ export default function FamilyMembersPage() {
         <select value={form.relationship} onChange={e => setForm({...form, relationship: e.target.value})}>{['Father','Mother','Husband','Wife','Brother','Sister','Son','Daughter','Grandfather','Grandmother','Other'].map(v => <option key={v}>{v}</option>)}</select>
         <button className="primary">Add member</button>
       </form>
-      <div className="member-grid">{members.map(member => <article className="member-card" key={member._id}><div className="avatar">{member.name?.[0]?.toUpperCase()}</div><h3>{member.name}</h3><p>{member.email}</p><span>{member.relationship}</span><small>{member.isActive ? 'Active' : 'Inactive'}</small></article>)}</div>
+      <div className="member-grid">{members.map(member => {
+        const isCurrentUser = String(member._id) === String(user?._id || user?.id);
+        return <article className="member-card" key={member._id}>
+          <ProfileAvatar className="member-avatar" name={member.name} imageId={member.profileImage} imagePath={`/auth/profile-image/${member._id}`} editable={isCurrentUser} onEdit={() => navigate('/settings')} />
+          <h3>{member.name}</h3><p>{member.email}</p><span>{member.relationship}</span><small>{member.isActive ? 'Active' : 'Inactive'}</small>
+        </article>;
+      })}</div>
     </section>
   );
 }

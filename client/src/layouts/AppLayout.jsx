@@ -1,9 +1,10 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Files, LayoutDashboard, Upload, Users, Tags, Clock3, Activity, Settings, LogOut } from 'lucide-react';
+import { Files, LayoutDashboard, Upload, Users, Tags, Clock3, Activity, Settings, LogOut, CircleHelp } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import ThemeToggle from '../components/common/ThemeToggle';
 import BrandLogo from '../components/common/BrandLogo';
 import AppFooter from '../components/common/AppFooter';
+import ProfileAvatar from '../components/common/ProfileAvatar';
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
@@ -11,10 +12,12 @@ export default function AppLayout() {
   const memberLinks = [
     ['/dashboard', LayoutDashboard, 'Dashboard'],
     ['/documents', Files, 'My Documents'],
+    ['/family-documents', Users, 'All Family Documents'],
     ['/upload', Upload, 'Upload Documents'],
     ['/categories', Tags, 'Categories'],
     ['/expiring', Clock3, 'Expiring Documents'],
-    ['/settings', Settings, 'Settings']
+    ['/settings', Settings, 'Settings'],
+    ['/how-to-use', CircleHelp, 'How to Use']
   ];
   const adminLinks = [
     ['/admin', LayoutDashboard, 'Admin Dashboard'],
@@ -22,7 +25,10 @@ export default function AppLayout() {
     ['/family-members', Users, 'Family Members'],
     ['/categories', Tags, 'Categories'],
     ['/upload', Upload, 'Upload Documents'],
-    ['/admin/activity', Activity, 'Activity Logs']
+    ['/expiring', Clock3, 'Expiring Documents'],
+    ['/settings', Settings, 'Settings'],
+    ['/admin/activity', Activity, 'Activity Logs'],
+    ['/how-to-use', CircleHelp, 'How to Use']
   ];
   const links = user?.role === 'admin' ? adminLinks : memberLinks;
 
@@ -44,6 +50,7 @@ export default function AppLayout() {
       <main className="main">
         <header className="topbar">
           <div className="topbar-user">
+            <ProfileAvatar className="topbar-avatar" name={user?.name} imageId={user?.profileImage} imagePath="/auth/profile-image" editable onEdit={() => navigate('/settings')} />
             <strong>{user?.name}</strong>
             <span className="role">{user?.role}</span>
           </div>

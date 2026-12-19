@@ -1,9 +1,12 @@
 import crypto from 'crypto';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import jwt from 'jsonwebtoken';
 import asyncHandler from '../utils/asyncHandler.js';
 import User from '../models/User.js';
 import Family from '../models/Family.js';
 import Category from '../models/Category.js';
+import cloudinary from '../config/cloudinary.js';
 import { logActivity } from '../utils/activity.js';
 
 function signToken(id) {
@@ -47,7 +50,7 @@ export const register = asyncHandler(async (req, res) => {
   const token = signToken(user._id);
   setTokenCookie(res, token);
   await logActivity({ userId: user._id, familyId: family._id, action: 'member_added', description: `${user.name} joined ${family.familyName}` });
-  res.status(201).json({ token, user: { id: user._id, name: user.name, email: user.email, role: user.role, familyId: user.familyId }, family: { id: family._id, name: family.familyName, inviteCode: family.inviteCode } });
+  res.status(201).json({ token, user: { id: user._id, name: user.name, email: user.email, role: user.role, familyId: user.familyId, profileImage: user.profileImage }, family: { id: family._id, name: family.familyName, inviteCode: family.inviteCode } });
 });
 
 export const login = asyncHandler(async (req, res) => {
@@ -57,7 +60,7 @@ export const login = asyncHandler(async (req, res) => {
   if (!user.isActive) return res.status(403).json({ message: 'Account is inactive' });
   const token = signToken(user._id);
   setTokenCookie(res, token);
-  res.json({ token, user: { id: user._id, name: user.name, email: user.email, role: user.role, familyId: user.familyId } });
+  res.json({ token, user: { id: user._id, name: user.name, email: user.email, role: user.role, familyId: user.familyId, profileImage: user.profileImage } });
 });
 
 export const logout = asyncHandler(async (req, res) => {
@@ -79,4 +82,109 @@ export const updateProfile = asyncHandler(async (req, res) => {
   req.user.name = req.user.name.trim();
   await req.user.save();
   res.json({ user: req.user });
+});
+
+function uploadProfileImage(buffer, familyId, userId) {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream({
+      folder: `families/${familyId}/profiles/${userId}`,
+      resource_type: 'image',
+      type: 'authenticated',
+      unique_filename: true
+    }, (error, result) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      if (!result?.public_id) {
+        reject(new Error('Cloudinary returned an incomplete profile image upload response'));
+        return;
+      }
+      resolve(result);
+    });
+    stream.on('error', reject);
+    stream.end(buffer);
+  });
+}
+
+function getProfileImageFormat(mimeType) {
+  return { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[mimeType];
+}
+
+export const updateProfileImage = asyncHandler(async (req, res) => {
+  if (!req.file) return res.status(400).json({ message: 'Select a profile photo to upload' });
+
+  const previousImage = req.user.profileImage;
+  const previousMimeType = req.user.profileImageMimeType;
+  let uploadedImage;
+  try {
+    uploadedImage = await uploadProfileImage(req.file.buffer, req.user.familyId, req.user._id);
+    req.user.profileImage = uploadedImage.public_id;
+    req.user.profileImageMimeType = req.file.mimetype;
+    await req.user.save();
+  } catch (error) {
+    if (uploadedImage?.public_id) {
+      await cloudinary.uploader.destroy(uploadedImage.public_id, {
+        resource_type: 'image',
+        type: 'authenticated',
+        invalidate: true
+      }).catch(cleanupError => console.error(`Profile image cleanup failed: ${cleanupError.message}`));
+    }
+    req.user.profileImage = previousImage;
+    req.user.profileImageMimeType = previousMimeType;
+    throw error;
+  }
+
+  if (previousImage && previousImage !== uploadedImage.public_id) {
+    await cloudinary.uploader.destroy(previousImage, {
+      resource_type: 'image',
+      type: 'authenticated',
+      invalidate: true
+    }).catch(error => console.error(`Previous profile image cleanup failed: ${error.message}`));
+  }
+  res.json({ user: req.user });
+});
+
+export const removeProfileImage = asyncHandler(async (req, res) => {
+  const previousImage = req.user.profileImage;
+  req.user.profileImage = '';
+  req.user.profileImageMimeType = '';
+  await req.user.save();
+  if (previousImage) {
+    await cloudinary.uploader.destroy(previousImage, {
+      resource_type: 'image',
+      type: 'authenticated',
+      invalidate: true
+    }).catch(error => console.error(`Profile image cleanup failed: ${error.message}`));
+  }
+  res.json({ user: req.user });
+});
+
+export const getProfileImage = asyncHandler(async (req, res) => {
+  const user = req.params.id
+    ? await User.findOne({ _id: req.params.id, familyId: req.user.familyId }).select('profileImage profileImageMimeType')
+    : req.user;
+  if (!user) return res.status(404).json({ message: 'Family member not found' });
+  if (!user.profileImage || !getProfileImageFormat(user.profileImageMimeType)) {
+    return res.status(404).json({ message: 'Profile photo not found' });
+  }
+
+  const signedUrl = cloudinary.utils.private_download_url(
+    user.profileImage,
+    getProfileImageFormat(user.profileImageMimeType),
+    {
+      resource_type: 'image',
+      type: 'authenticated',
+      expires_at: Math.floor(Date.now() / 1000) + 900
+    }
+  );
+  const imageResponse = await fetch(signedUrl);
+  if (!imageResponse.ok || !imageResponse.body) {
+    throw new Error(`Private profile image retrieval failed with HTTP ${imageResponse.status}`);
+  }
+  res.setHeader('Content-Type', user.profileImageMimeType);
+  res.setHeader('Content-Disposition', 'inline');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  await pipeline(Readable.fromWeb(imageResponse.body), res);
 });

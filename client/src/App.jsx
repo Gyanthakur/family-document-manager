@@ -5,6 +5,8 @@ import { ThemeProvider } from './context/ThemeContext';
 import AppLayout from './layouts/AppLayout';
 import LoadingIndicator from './components/common/LoadingIndicator';
 import AuthPage from './pages/auth/AuthPage';
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import Dashboard from './pages/dashboard/Dashboard';
 import DocumentsPage from './pages/documents/DocumentsPage';
 import DocumentPreviewPage from './pages/documents/DocumentPreviewPage';
@@ -31,6 +33,8 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} /> : <AuthPage mode="login"/>}/>
       <Route path="/register" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} /> : <AuthPage mode="register"/>}/>
+      <Route path="/forgot-password" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} /> : <ForgotPasswordPage/>}/>
+      <Route path="/reset-password" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} /> : <ResetPasswordPage/>}/>
       <Route element={<Protected><AppLayout /></Protected>}>
         <Route path="/dashboard" element={<Dashboard/>}/>
         <Route path="/documents/:id" element={<DocumentPreviewPage/>}/>

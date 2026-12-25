@@ -12,6 +12,7 @@ A MERN application for securely organizing documents for a family. It includes a
 ## Features
 
 - Register and sign in with an HTTP-only JWT cookie.
+- Reset forgotten passwords using expiring, single-use email OTPs.
 - Create a family vault or join an existing one with an invite code.
 - Keep document access scoped to the signed-in user's family; members see their own documents and admins can manage family documents.
 - Upload up to 20 JPG, PNG, WEBP, or PDF files per request (25 MB maximum per file).
@@ -172,6 +173,16 @@ Copy-Item .env.example .env
 | `CLOUDINARY_CLOUD_NAME` | Yes for uploads | Cloudinary cloud name. |
 | `CLOUDINARY_API_KEY` | Yes for uploads | Cloudinary API key. |
 | `CLOUDINARY_API_SECRET` | Yes for uploads | Cloudinary API secret. |
+| `SMTP_HOST` | No | SMTP hostname; defaults to Gmail (`smtp.gmail.com`). |
+| `SMTP_PORT` | No | SMTP port; defaults to `587`. |
+| `SMTP_SECURE` | No | Set to `true` when the SMTP server requires implicit TLS, usually on port `465`. |
+| `SMTP_USER` | Yes for password resets | SMTP account username. |
+| `SMTP_PASSWORD` | Yes for password resets | SMTP account password or provider-issued app password. For Gmail, use an App Password, not your regular account password. |
+| `SMTP_FROM` | No | Sender address; defaults to `SMTP_USER`. |
+
+For Gmail, enable 2-Step Verification and create an App Password in your Google Account security settings. Set `SMTP_USER` to your Gmail address and `SMTP_PASSWORD` to that App Password in `server/.env`.
+
+Password reset codes contain six digits, expire after five minutes, and can be resent after 45 seconds. Five incorrect code attempts invalidate the current code.
 
 Set the client API URL in `client/.env`:
 
@@ -236,7 +247,7 @@ All API paths are prefixed with `/api`. Most routes require authentication; admi
 
 | Area | Main routes |
 | --- | --- |
-| Authentication | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PUT /auth/profile` |
+| Authentication | `POST /auth/register`, `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/verify-reset-otp`, `POST /auth/reset-password`, `POST /auth/logout`, `GET /auth/me`, `PUT /auth/profile` |
 | Family | `GET /family`, `PUT /family`, `GET /family/members`, `POST /family/members`, `PUT /family/members/:id`, `DELETE /family/members/:id` |
 | Documents | `POST /documents/upload`, `GET /documents`, `GET /documents/search`, `GET /documents/stats`, `GET /documents/:id`, `PUT /documents/:id`, `DELETE /documents/:id`, `POST /documents/bulk-delete` (admin) |
 | Document access | `GET /documents/:id/access-url`, `GET /documents/:id/download` |

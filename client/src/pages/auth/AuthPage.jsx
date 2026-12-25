@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import ThemeToggle from '../../components/common/ThemeToggle';
 import BrandLogo from '../../components/common/BrandLogo';
 import AppFooter from '../../components/common/AppFooter';
+import PasswordInput from '../../components/common/PasswordInput';
 
 export default function AuthPage({ mode }) {
   const isRegister = mode === 'register';
@@ -47,8 +48,9 @@ export default function AuthPage({ mode }) {
           <input name="email" type="email" autoComplete="email" value={form.email} onChange={update} required />
         </label>
         <label className="auth-field"><span>Password <span className="required-mark" aria-hidden="true">*</span></span>
-          <input name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} value={form.password} onChange={update} required />
+          <PasswordInput name="password" autoComplete={isRegister ? 'new-password' : 'current-password'} value={form.password} onChange={update} required />
         </label>
+        {!isRegister && <p className="auth-forgot-password"><Link to="/forgot-password">Forgot Password?</Link></p>}
         {isRegister && <fieldset className="auth-family-fieldset">
           <legend>Family name or invite code <span className="required-mark" aria-hidden="true">*</span></legend>
           <p>Enter a family name to create a vault, or an invite code to join one.</p>

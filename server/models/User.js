@@ -5,6 +5,12 @@ const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   password: { type: String, required: true, select: false },
+  passwordResetOtpHash: { type: String, select: false },
+  passwordResetOtpExpiresAt: { type: Date, select: false },
+  passwordResetOtpSentAt: { type: Date, select: false },
+  passwordResetOtpAttempts: { type: Number, select: false },
+  passwordResetGrantHash: { type: String, select: false },
+  passwordResetGrantExpiresAt: { type: Date, select: false },
   profileImage: { type: String, default: '' },
   profileImageMimeType: { type: String, default: '' },
   phone: { type: String, default: '' },
@@ -14,9 +20,11 @@ const userSchema = new mongoose.Schema({
   isActive: { type: Boolean, default: true }
 }, { timestamps: true });
 
+userSchema.statics.hashPassword = password => bcrypt.hash(password, 12);
+
 userSchema.pre('save', async function(next) {
   if (!this.isModified('password')) return next();
-  this.password = await bcrypt.hash(this.password, 12);
+  this.password = await this.constructor.hashPassword(this.password);
   next();
 });
 

@@ -566,6 +566,12 @@ td small { margin-top: 4px; color: var(--muted); font-size: 11px; overflow-wrap:
 .category-select-option span { overflow-wrap: anywhere; }
 .progress { height: 8px; overflow: hidden; margin: 14px 0; border-radius: 20px; background: var(--border); }
 .progress span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width .2s ease; }
+.progress--indeterminate span { width: 35%; animation: upload-progress-indeterminate 1s ease-in-out infinite alternate; }
+@keyframes upload-progress-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(285%); } }
+.upload-progress-status { display: flex; align-items: center; gap: 10px; margin: 14px 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--primary); }
+.upload-progress-status > div { display: grid; gap: 4px; }
+.upload-progress-status strong { color: var(--text); font-size: 13px; }
+.upload-progress-status span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 .inline-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; padding: 15px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .inline-form .primary { grid-column: 1 / -1; justify-self: start; }

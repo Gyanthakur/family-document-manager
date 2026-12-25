@@ -1,18 +1,29 @@
-import { useEffect, useState } from 'react';
-import { UploadCloud, X, FileText } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, LoaderCircle, UploadCloud, X, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import CategorySelect from '../../components/common/CategorySelect';
 import LoadingIndicator from '../../components/common/LoadingIndicator';
 import { DEFAULT_DOCUMENT_CATEGORIES } from '../../constants/documentCategories';
 
+function getUploadProgress(loaded, total) {
+  if (!Number.isFinite(loaded) || !Number.isFinite(total) || total <= 0) return null;
+  if (loaded <= 0) return 0;
+  if (loaded >= total) return 99.9;
+  return Math.min(99.9, Math.floor((loaded / total) * 1000) / 10);
+}
+
 export default function UploadPage() {
   const [files, setFiles] = useState([]);
   const [members, setMembers] = useState([]);
   const [categories, setCategories] = useState(DEFAULT_DOCUMENT_CATEGORIES);
   const [metadata, setMetadata] = useState({});
-  const [progress, setProgress] = useState(0);
+  const [progress, setProgress] = useState(null);
   const [loadingOptions, setLoadingOptions] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [uploadComplete, setUploadComplete] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const uploadStartedAt = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -33,8 +44,22 @@ export default function UploadPage() {
     return () => { active = false; };
   }, []);
 
-  const addFiles = list => setFiles(current => [...current, ...Array.from(list)]);
+  useEffect(() => {
+    if (!uploading) return undefined;
+    const timer = window.setInterval(() => {
+      setElapsedMs(Math.round(performance.now() - uploadStartedAt.current));
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [uploading]);
+
+  const addFiles = list => {
+    setUploadComplete(false);
+    setProgress(null);
+    setFiles(current => [...current, ...Array.from(list)]);
+  };
   const removeFile = index => {
+    setUploadComplete(false);
+    setProgress(null);
     setFiles(current => current.filter((_, i) => i !== index));
     setMetadata(current => Object.fromEntries(
       Object.entries(current).reduce((entries, [key, value]) => {
@@ -53,9 +78,21 @@ export default function UploadPage() {
     const form = new FormData();
     files.forEach(file => form.append('files', file));
     form.append('metadata', JSON.stringify(files.map((_, i) => metadata[i] || {})));
+    uploadStartedAt.current = performance.now();
+    setElapsedMs(0);
+    setProgress(null);
+    setUploadComplete(false);
+    setUploading(true);
+    let completed = false;
     try {
-      const { data } = await api.post('/documents/upload', form, { onUploadProgress: event => setProgress(Math.round(event.loaded * 100 / event.total)) });
+      const { data } = await api.post('/documents/upload', form, {
+        onUploadProgress: event => {
+          const percentage = getUploadProgress(event.loaded, event.total);
+          if (percentage !== null) setProgress(percentage);
+        }
+      });
       const failed = data.results.filter(result => !result.success);
+      completed = data.results.length === files.length && failed.length === 0;
       if (failed.length) {
         failed.forEach(result => {
           const status = result.httpCode ? ` (HTTP ${result.httpCode})` : '';
@@ -63,9 +100,18 @@ export default function UploadPage() {
         });
       }
       else toast.success(`${data.results.length} file(s) uploaded`);
+      if (completed) {
+        setProgress(100);
+        setUploadComplete(true);
+      }
       setFiles(current => current.filter((_, i) => data.results[i]?.success ? false : true));
-      setProgress(0);
-    } catch (error) { toast.error(error.response?.data?.message || 'Upload failed'); }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Upload failed');
+    } finally {
+      setElapsedMs(Math.round(performance.now() - uploadStartedAt.current));
+      setUploading(false);
+      if (!completed) setProgress(null);
+    }
   };
 
   return (
@@ -111,8 +157,29 @@ export default function UploadPage() {
             </label>}
           </div>
         </article>)}
-        {progress > 0 && <div className="progress"><span style={{ width: `${progress}%` }}/></div>}
-        <button className="primary" disabled={!files.length}>Upload {files.length || ''} file(s)</button>
+        {(uploading || uploadComplete) && <div className="upload-progress-status" role="status" aria-live="off">
+          {uploadComplete
+            ? <CheckCircle2 size={20} aria-hidden="true"/>
+            : <LoaderCircle className="loading-indicator-icon" size={20} aria-hidden="true"/>}
+          <div><strong>{uploadComplete ? 'Upload complete' : 'Uploading documents...'}</strong><span>{uploadComplete
+            ? `All files uploaded successfully · ${(elapsedMs / 1000).toFixed(3)} s (${elapsedMs} ms)`
+            : progress === null
+              ? 'Waiting for upload progress'
+              : progress >= 99.9
+                ? '99.9% uploaded · Waiting for server confirmation'
+                : `${progress.toFixed(1)}% uploaded`} {!uploadComplete && `· ${(elapsedMs / 1000).toFixed(3)} s (${elapsedMs} ms)`}</span></div>
+        </div>}
+        {(uploading || uploadComplete) && <div
+          className={`progress${progress === null ? ' progress--indeterminate' : ''}`}
+          role="progressbar"
+          aria-label="Document upload progress"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow={progress ?? undefined}
+        ><span style={progress === null ? undefined : { width: `${progress}%` }}/></div>}
+        <button className="primary" disabled={!files.length || uploading}>
+          {uploading ? 'Uploading...' : `Upload ${files.length || ''} file(s)`}
+        </button>
       </form>
     </section>
   );

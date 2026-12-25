@@ -195,7 +195,7 @@ svg { flex-shrink: 0; }
 .topbar-user, .topbar-actions { display: flex; align-items: center; gap: 12px; }
 .topbar-user strong { font-size: 13px; font-weight: 650; }
 .role { padding: 5px 9px; border-radius: 20px; background: var(--primary-soft); color: var(--primary); font-size: 11px; font-weight: 700; text-transform: capitalize; }
-.content { display: flex; width: 100%; max-width: 1600px; min-height: calc(100vh - 70px); min-height: calc(100dvh - 70px); flex: 1; flex-direction: column; margin: 0 auto; padding: 34px clamp(18px, 4vw, 46px) 56px; }
+.content { display: flex; width: 100%; max-width: 1600px; min-height: calc(100vh - 70px); min-height: calc(100dvh - 70px); flex: 1; flex-direction: column; row-gap: 24px; margin: 0 auto; padding: 34px clamp(18px, 4vw, 46px) 56px; }
 .content > :first-child { flex: 1; }
 
 .theme-toggle {
@@ -330,6 +330,8 @@ h3 { letter-spacing: -.015em; }
 .document-preview--pdf span { font-size: 12px; }
 .document-preview--image span { padding: 8px; font-size: 12px; }
 .document-preview--image .document-preview-loading { display: flex; align-items: center; gap: 7px; }
+.show-more-documents { display: grid; justify-items: center; gap: 8px; margin-top: 20px; }
+.show-more-documents p { margin: 0; color: var(--danger); font-size: 13px; }
 .category-card { min-height: 100px; }
 .document-title-link { padding: 0; border: 0; background: transparent; color: var(--text); font-weight: 650; text-align: left; }
 .document-title-link:hover { color: var(--primary); text-decoration: underline; }
@@ -424,6 +426,10 @@ select option { background: var(--surface); color: var(--text); }
 .required-mark { margin-left: 3px; color: #dc2626; font-size: 13px; font-weight: 850; }
 
 .table-wrap { overflow-x: auto; padding: 0; }
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; color: var(--muted); font-size: 12px; }
+.pagination > div { display: flex; align-items: center; gap: 12px; }
+.pagination .secondary { min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 650; }
+.pagination .secondary:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
 table { width: 100%; min-width: 780px; border-collapse: collapse; }
 th { padding: 14px 16px; border-bottom: 1px solid var(--border); color: var(--muted); text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .055em; white-space: nowrap; }
 td { padding: 14px 16px; border-bottom: 1px solid var(--border); color: var(--text); font-size: 13px; vertical-align: middle; }
@@ -727,6 +733,7 @@ td small { margin-top: 4px; color: var(--muted); font-size: 11px; overflow-wrap:
   .content { padding-right: 13px; padding-left: 13px; }
   .page-heading { flex-direction: column; gap: 12px; }
   .page-heading > .primary { width: 100%; }
+  .pagination { align-items: flex-start; flex-direction: column; }
   .stats-grid { gap: 8px; }
   .stat-card { padding: 13px; }
   .stat-card p { font-size: 11px; }

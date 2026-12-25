@@ -11,6 +11,8 @@ export default function DocumentsPage({ admin = false, family = false }) {
   const navigate = useNavigate();
   const [documents, setDocuments] = useState([]);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0, limit: 20 });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
@@ -22,8 +24,11 @@ export default function DocumentsPage({ admin = false, family = false }) {
       setLoadError('');
       try {
         const path = admin ? '/admin/all-documents' : (family ? '/documents/family' : '/documents');
-        const { data } = await api.get(path, { params: { search: search.trim(), ...(family ? { scope: 'family' } : {}) }, signal: controller.signal });
-        if (active) setDocuments(data.documents);
+        const { data } = await api.get(path, { params: { search: search.trim(), page, limit: 20, ...(family ? { scope: 'family' } : {}) }, signal: controller.signal });
+        if (active) {
+          setDocuments(data.documents);
+          setPagination(data.pagination);
+        }
       } catch (error) {
         if (active) setLoadError(error.response?.data?.message || 'Unable to load documents. Try again.');
       } finally {
@@ -35,7 +40,7 @@ export default function DocumentsPage({ admin = false, family = false }) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [admin, family, search, refreshKey]);
+  }, [admin, family, search, page, refreshKey]);
 
   const openDocument = doc => navigate(`/documents/${doc._id}${family || admin ? '?scope=family' : ''}`);
   const downloadDocument = async doc => {
@@ -73,8 +78,8 @@ export default function DocumentsPage({ admin = false, family = false }) {
     <section>
       <div className="page-heading"><div><h1>{admin || family ? 'All Family Documents' : 'My Documents'}</h1><p>{family ? 'View documents uploaded by every family member' : 'Manage your secure document collection'}</p></div></div>
       <div className="search-row">
-        <input className="search" type="search" aria-label="Search documents" placeholder="Search title, file name, category, tags or family member..." value={search} onChange={e => setSearch(e.target.value)} />
-        {search && <button className="clear-search" type="button" onClick={() => setSearch('')}>Clear</button>}
+        <input className="search" type="search" aria-label="Search documents" placeholder="Search title, file name, category, tags or family member..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+        {search && <button className="clear-search" type="button" onClick={() => { setSearch(''); setPage(1); }}>Clear</button>}
       </div>
       {loading ? <LoadingIndicator label="Loading documents..." /> : loadError ? <div className="empty error-state"><p>{loadError}</p><button className="primary" onClick={() => setRefreshKey(value => value + 1)}>Retry</button></div> : !documents.length ? <div className="empty" role="status" aria-live="polite">{search.trim() ? `No documents found for “${search.trim()}”.` : 'No documents found'}</div> :
         <div className="table-wrap"><table><thead><tr><th>Document</th><th>Category</th><th>Owner</th><th>Type</th><th>Expiry</th><th>Actions</th></tr></thead>
@@ -84,6 +89,14 @@ export default function DocumentsPage({ admin = false, family = false }) {
             return <tr key={doc._id}><td><button className="document-title-link" onClick={() => openDocument(doc)}>{doc.title}</button><small>{doc.originalFileName}</small></td><td>{doc.category}</td><td>{doc.memberId?.name || '-'}</td><td>{doc.fileType}</td><td>{doc.expiryDate ? new Date(doc.expiryDate).toLocaleDateString() : '-'}</td><td><div className="actions"><button title="Preview document" aria-label={`Preview ${doc.title}`} onClick={() => openDocument(doc)}><Eye size={16}/></button><button title="Download document" aria-label={`Download ${doc.title}`} onClick={() => downloadDocument(doc)}><Download size={16}/></button>{canDelete && <button title="Delete document" aria-label={`Delete ${doc.title}`} onClick={() => remove(doc)}><Trash2 size={16}/></button>}</div></td></tr>;
           })}</tbody>
         </table></div>}
+      {!loading && !loadError && documents.length > 0 && pagination.pages > 1 && <nav className="pagination" aria-label="Document pages">
+        <span>Showing {(page - 1) * pagination.limit + 1}–{Math.min(page * pagination.limit, pagination.total)} of {pagination.total}</span>
+        <div>
+          <button type="button" className="secondary" onClick={() => setPage(value => value - 1)} disabled={page <= 1}>Previous</button>
+          <span>Page {pagination.page} of {pagination.pages}</span>
+          <button type="button" className="secondary" onClick={() => setPage(value => value + 1)} disabled={page >= pagination.pages}>Next</button>
+        </div>
+      </nav>}
     </section>
   );
 }

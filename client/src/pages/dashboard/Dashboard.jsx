@@ -11,8 +11,12 @@ export default function Dashboard() {
   const [stats, setStats] = useState({});
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [loadMoreError, setLoadMoreError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+  const [nextPage, setNextPage] = useState(2);
+  const [hasMore, setHasMore] = useState(false);
   const [previews, setPreviews] = useState({});
   const [previewErrors, setPreviewErrors] = useState({});
   useEffect(() => {
@@ -20,15 +24,26 @@ export default function Dashboard() {
     const controller = new AbortController();
     setLoading(true);
     setLoadError('');
+    setLoadMoreError('');
     const load = user?.role === 'admin'
       ? api.get('/admin/dashboard', { signal: controller.signal }).then(({ data }) => {
-        if (active) { setStats(data.stats); setDocuments(data.recentDocuments); }
+        if (active) {
+          setStats(data.stats);
+          setDocuments(data.recentDocuments);
+          setHasMore(data.stats.documents > data.recentDocuments.length);
+          setNextPage(2);
+        }
       })
       : Promise.all([
         api.get('/documents/stats', { signal: controller.signal }),
-        api.get('/documents/family', { params: { scope: 'family', limit: 8 }, signal: controller.signal })
+        api.get('/documents/family', { params: { scope: 'family', page: 1, limit: 8 }, signal: controller.signal })
       ]).then(([statsResponse, documentsResponse]) => {
-        if (active) { setStats(statsResponse.data); setDocuments(documentsResponse.data.documents); }
+        if (active) {
+          setStats(statsResponse.data);
+          setDocuments(documentsResponse.data.documents);
+          setHasMore(documentsResponse.data.pagination.page < documentsResponse.data.pagination.pages);
+          setNextPage(2);
+        }
       });
     load.catch(error => {
       if (active) setLoadError(error.response?.data?.message || 'Unable to load the dashboard. Try again.');
@@ -40,6 +55,23 @@ export default function Dashboard() {
       controller.abort();
     };
   }, [user, refreshKey]);
+  const showMoreDocuments = async () => {
+    setLoadingMore(true);
+    setLoadMoreError('');
+    try {
+      const { data } = await api.get(
+        user?.role === 'admin' ? '/admin/all-documents' : '/documents/family',
+        { params: { page: nextPage, limit: 8, ...(user?.role === 'admin' ? {} : { scope: 'family' }) } }
+      );
+      setDocuments(current => [...current, ...data.documents]);
+      setHasMore(data.pagination.page < data.pagination.pages);
+      setNextPage(data.pagination.page + 1);
+    } catch (error) {
+      setLoadMoreError(error.response?.data?.message || 'Unable to load more documents. Try again.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -109,6 +141,12 @@ export default function Dashboard() {
             <h3>{doc.title}</h3><p>{doc.category}</p>
           </Link>;
         })}</div> : <div className="empty">No documents uploaded yet</div>}
+        {hasMore && <div className="show-more-documents">
+          {loadMoreError && <p className="error-message" role="alert">{loadMoreError}</p>}
+          <button className="primary" onClick={showMoreDocuments} disabled={loadingMore}>
+            {loadingMore ? 'Loading...' : 'Show more'}
+          </button>
+        </div>}
       </section>
     </div>
   );

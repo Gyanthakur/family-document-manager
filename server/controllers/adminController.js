@@ -62,8 +62,17 @@ export const expiringDocuments = asyncHandler(async (req, res) => {
 });
 
 export const activityLogs = asyncHandler(async (req, res) => {
-  const logs = await ActivityLog.find({ familyId: req.user.familyId }).populate('userId', 'name').populate('documentId', 'title').sort('-timestamp').limit(100);
-  res.json({ logs });
+  const requestedPage = Number.parseInt(req.query.page, 10);
+  const requestedLimit = Number.parseInt(req.query.limit, 10);
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const limit = Number.isInteger(requestedLimit) && requestedLimit > 0 ? Math.min(requestedLimit, 100) : 20;
+  const query = { familyId: req.user.familyId };
+  const [logs, total] = await Promise.all([
+    ActivityLog.find(query).populate('userId', 'name').populate('documentId', 'title')
+      .sort('-timestamp').skip((page - 1) * limit).limit(limit),
+    ActivityLog.countDocuments(query)
+  ]);
+  res.json({ logs, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
 });
 
 export const bulkDelete = asyncHandler(async (req, res) => {

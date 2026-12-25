@@ -606,11 +606,12 @@ td small { margin-top: 4px; color: var(--muted); font-size: 11px; overflow-wrap:
 .profile-photo-input { display: none; }
 .member-card span, .member-card small { display: block; color: var(--muted); font-size: 12px; }
 .member-card small { margin-top: 9px; color: var(--success); font-weight: 650; }
-.activity-row { padding: 14px 0; border-bottom: 1px solid var(--border); }
+.activity-row { padding: 14px 0; border-bottom: 1px solid var(--border); animation: activity-row-in .28s ease both; }
 .activity-row:last-child { border-bottom: 0; }
 .activity-row strong { text-transform: capitalize; font-size: 13px; }
 .activity-row p { margin: 5px 0; color: var(--muted); font-size: 13px; }
 .activity-row small { color: var(--subtle); font-size: 11px; }
+@keyframes activity-row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 .settings-page { max-width: 900px; }
 .settings-tabs { display: flex; gap: 7px; margin-bottom: 15px; padding: 5px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-raised); }
 .settings-tab { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 650; }

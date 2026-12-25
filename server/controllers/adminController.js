@@ -69,7 +69,7 @@ export const activityLogs = asyncHandler(async (req, res) => {
   const query = { familyId: req.user.familyId };
   const [logs, total] = await Promise.all([
     ActivityLog.find(query).populate('userId', 'name').populate('documentId', 'title')
-      .sort('-timestamp').skip((page - 1) * limit).limit(limit),
+      .sort({ timestamp: -1, _id: -1 }).skip((page - 1) * limit).limit(limit),
     ActivityLog.countDocuments(query)
   ]);
   res.json({ logs, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });

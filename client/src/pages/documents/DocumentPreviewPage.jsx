@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowLeft, CalendarDays, Download, FileText, FolderOpen, HardDrive, LoaderCircle, Pencil, Save, Share2, Tag, UserRound, X } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -7,6 +7,8 @@ import { useAuth } from '../../context/AuthContext';
 import CategorySelect from '../../components/common/CategorySelect';
 import LoadingIndicator from '../../components/common/LoadingIndicator';
 import { DEFAULT_DOCUMENT_CATEGORIES } from '../../constants/documentCategories';
+
+const PdfPreview = lazy(() => import('./PdfPreview'));
 
 function formatDate(value) {
   return value ? new Date(value).toLocaleDateString() : 'Not set';
@@ -191,7 +193,7 @@ export default function DocumentPreviewPage() {
       <div className="preview-content-grid">
         <div className={`document-file-preview${isPdf ? ' pdf' : ' image'}`}>
           {isPdf
-            ? <iframe title={`Preview of ${document.title}`} src={previewUrl} />
+            ? <Suspense fallback={<LoadingIndicator label="Loading PDF viewer..." compact/>}><PdfPreview file={fileBlob} /></Suspense>
             : <img src={previewUrl} alt={document.title} />}
         </div>
         <aside className="document-details panel">

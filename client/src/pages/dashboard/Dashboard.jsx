@@ -17,6 +17,7 @@ export default function Dashboard() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [nextPage, setNextPage] = useState(2);
   const [hasMore, setHasMore] = useState(false);
+  const [selectedFileType, setSelectedFileType] = useState('');
   const [previews, setPreviews] = useState({});
   const [previewErrors, setPreviewErrors] = useState({});
   useEffect(() => {
@@ -26,17 +27,26 @@ export default function Dashboard() {
     setLoadError('');
     setLoadMoreError('');
     const load = user?.role === 'admin'
-      ? api.get('/admin/dashboard', { signal: controller.signal }).then(({ data }) => {
+      ? Promise.all([
+        api.get('/admin/dashboard', { signal: controller.signal }),
+        api.get('/admin/all-documents', {
+          params: { page: 1, limit: 8, ...(selectedFileType ? { fileType: selectedFileType } : {}) },
+          signal: controller.signal
+        })
+      ]).then(([statsResponse, documentsResponse]) => {
         if (active) {
-          setStats(data.stats);
-          setDocuments(data.recentDocuments);
-          setHasMore(data.stats.documents > data.recentDocuments.length);
+          setStats(statsResponse.data.stats);
+          setDocuments(documentsResponse.data.documents);
+          setHasMore(documentsResponse.data.pagination.page < documentsResponse.data.pagination.pages);
           setNextPage(2);
         }
       })
       : Promise.all([
         api.get('/documents/stats', { signal: controller.signal }),
-        api.get('/documents/family', { params: { scope: 'family', page: 1, limit: 8 }, signal: controller.signal })
+        api.get('/documents/family', {
+          params: { scope: 'family', page: 1, limit: 8, ...(selectedFileType ? { fileType: selectedFileType } : {}) },
+          signal: controller.signal
+        })
       ]).then(([statsResponse, documentsResponse]) => {
         if (active) {
           setStats(statsResponse.data);
@@ -54,14 +64,14 @@ export default function Dashboard() {
       active = false;
       controller.abort();
     };
-  }, [user, refreshKey]);
+  }, [user, refreshKey, selectedFileType]);
   const showMoreDocuments = async () => {
     setLoadingMore(true);
     setLoadMoreError('');
     try {
       const { data } = await api.get(
         user?.role === 'admin' ? '/admin/all-documents' : '/documents/family',
-        { params: { page: nextPage, limit: 8, ...(user?.role === 'admin' ? {} : { scope: 'family' }) } }
+        { params: { page: nextPage, limit: 8, ...(user?.role === 'admin' ? {} : { scope: 'family' }), ...(selectedFileType ? { fileType: selectedFileType } : {}) } }
       );
       setDocuments(current => [...current, ...data.documents]);
       setHasMore(data.pagination.page < data.pagination.pages);
@@ -104,11 +114,11 @@ export default function Dashboard() {
   }, [documents, user]);
   const cards = [
     [stats.totalDocuments ?? stats.documents ?? 0, 'Total Documents', Files],
-    [stats.totalFamilyMembers ?? stats.members ?? 0, 'Family Members', Users],
-    [stats.totalImages ?? 0, 'Images', Image],
-    [stats.totalPdfs ?? 0, 'PDFs', FileText],
-    [stats.expiredDocuments ?? stats.expired ?? 0, 'Expired', AlertTriangle],
-    [stats.expiringSoon ?? 0, 'Expiring Soon', Clock3]
+    [stats.totalFamilyMembers ?? stats.members ?? 0, 'Family Members', Users, null, '/family-members'],
+    [stats.totalImages ?? 0, 'Images', Image, 'image'],
+    [stats.totalPdfs ?? 0, 'PDFs', FileText, 'pdf'],
+    [stats.expiredDocuments ?? stats.expired ?? 0, 'Expired', AlertTriangle, null, '/expired'],
+    [stats.expiringSoon ?? 0, 'Expiring Soon', Clock3, null, '/expiring']
   ];
   if (loading) return <LoadingIndicator label="Loading dashboard..." />;
   if (loadError) return <div className="empty error-state"><p>{loadError}</p><button className="primary" onClick={() => setRefreshKey(value => value + 1)}>Retry</button></div>;
@@ -119,12 +129,27 @@ export default function Dashboard() {
         <div><h1>Welcome back, {user?.name}</h1><p>Your secure family document vault</p></div>
         <button className="primary" onClick={() => navigate('/upload')}><Upload size={18}/> Quick Upload</button>
       </div>
-      <div className="stats-grid">{cards.map(([value, label, Icon]) => <div className="stat-card" key={label}><Icon/><span>{value}</span><p>{label}</p></div>)}</div>
+      <div className="stats-grid">{cards.map(([value, label, Icon, fileType, destination]) => {
+        const cardContent = <><Icon/><span>{value}</span><p>{label}</p></>;
+        if (fileType) {
+          return <button
+            type="button"
+            className={`stat-card stat-card--filter${selectedFileType === fileType ? ' stat-card--selected' : ''}`}
+            aria-pressed={selectedFileType === fileType}
+            disabled={loadingMore}
+            onClick={() => setSelectedFileType(current => current === fileType ? '' : fileType)}
+            key={label}
+          >{cardContent}</button>
+        }
+        return destination
+          ? <Link className="stat-card stat-card--link" to={destination} key={label}>{cardContent}</Link>
+          : <div className="stat-card" key={label}>{cardContent}</div>;
+      })}</div>
       <div className="admin-feature">
         <div><h2>All Family Documents</h2><p>View and download documents uploaded by every family member.</p></div>
         <button className="primary" onClick={() => navigate(user?.role === 'admin' ? '/admin/all-documents' : '/family-documents')}>View All Documents</button>
       </div>
-      <section className="panel"><h2>Recent Documents</h2>
+      <section className="panel"><h2>{selectedFileType ? `${selectedFileType === 'pdf' ? 'PDF' : 'Image'} Documents` : 'Recent Documents'}</h2>
         {documents.length ? <div className="document-grid">{documents.map(doc => {
           const isImage = doc.fileType === 'image';
           const previewUrl = previews[doc._id];
@@ -140,7 +165,7 @@ export default function Dashboard() {
             </div>
             <h3>{doc.title}</h3><p>{doc.category}</p>
           </Link>;
-        })}</div> : <div className="empty">No documents uploaded yet</div>}
+        })}</div> : <div className="empty">{selectedFileType ? `No ${selectedFileType === 'pdf' ? 'PDF' : 'image'} documents uploaded yet` : 'No documents uploaded yet'}</div>}
         {hasMore && <div className="show-more-documents">
           {loadMoreError && <p className="error-message" role="alert">{loadMoreError}</p>}
           <button className="primary" onClick={showMoreDocuments} disabled={loadingMore}>

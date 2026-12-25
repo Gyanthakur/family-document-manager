@@ -39,9 +39,10 @@ function AppRoutes() {
         <Route path="/how-to-use" element={<HowToUsePage/>}/>
         <Route path="/upload" element={<UploadPage/>}/>
         <Route path="/expiring" element={<ExpiringPage/>}/>
+        <Route path="/expired" element={<DocumentsPage family expiry="expired"/>}/>
         <Route path="/categories" element={<CategoriesPage/>}/>
         <Route path="/settings" element={<SettingsPage/>}/>
-        <Route path="/family-members" element={<Protected admin><FamilyMembersPage/></Protected>}/>
+        <Route path="/family-members" element={<FamilyMembersPage/>}/>
         <Route path="/admin" element={<Protected admin><Dashboard/></Protected>}/>
         <Route path="/admin/all-documents" element={<Protected admin><DocumentsPage admin/></Protected>}/>
         <Route path="/admin/activity" element={<Protected admin><ActivityPage/></Protected>}/>

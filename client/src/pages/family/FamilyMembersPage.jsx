@@ -8,6 +8,7 @@ import LoadingIndicator from '../../components/common/LoadingIndicator';
 
 export default function FamilyMembersPage() {
   const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const navigate = useNavigate();
   const [members, setMembers] = useState([]);
   const [form, setForm] = useState({ name: '', email: '', phone: '', relationship: 'Other' });
@@ -37,8 +38,8 @@ export default function FamilyMembersPage() {
   };
   return (
     <section>
-      <div className="page-heading"><div><h1>Family Members</h1><p>Manage people who can access this vault</p></div></div>
-      <form className="inline-form" onSubmit={add}>
+      <div className="page-heading"><div><h1>Family Members</h1><p>{isAdmin ? 'Manage people who can access this vault' : 'People who can access this vault'}</p></div></div>
+      {isAdmin && <form className="inline-form" onSubmit={add}>
         <label className="field-label"><span>Full name <span className="required-mark" aria-hidden="true">*</span></span>
           <input placeholder="Full name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} required />
         </label>
@@ -52,7 +53,7 @@ export default function FamilyMembersPage() {
           <select value={form.relationship} onChange={e => setForm({...form, relationship: e.target.value})}>{['Father','Mother','Husband','Wife','Brother','Sister','Son','Daughter','Grandfather','Grandmother','Other'].map(v => <option key={v}>{v}</option>)}</select>
         </label>
         <button className="primary">Add member</button>
-      </form>
+      </form>}
       {loading ? <LoadingIndicator label="Loading family members..." /> : loadError ? <div className="empty error-state"><p>{loadError}</p><button className="primary" onClick={load}>Retry</button></div> : !members.length ? <div className="empty">No family members found</div> : <div className="member-grid">{members.map(member => {
         const isCurrentUser = String(member._id) === String(user?._id || user?.id);
         return <article className="member-card" key={member._id}>

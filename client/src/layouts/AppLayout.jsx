@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Files, LayoutDashboard, Upload, Users, Tags, Clock3, Activity, Settings, LogOut, CircleHelp, Menu, X } from 'lucide-react';
+import { Files, LayoutDashboard, Upload, Users, Tags, Clock3, Activity, Settings, LogOut, CircleHelp, Menu, X, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import ThemeToggle from '../components/common/ThemeToggle';
 import BrandLogo from '../components/common/BrandLogo';
@@ -16,7 +16,9 @@ export default function AppLayout() {
     ['/dashboard', LayoutDashboard, 'Dashboard'],
     ['/documents', Files, 'My Documents'],
     ['/family-documents', Users, 'All Family Documents'],
+    ['/family-members', Users, 'Family Members'],
     ['/upload', Upload, 'Upload Documents'],
+    ['/expired', AlertTriangle, 'Expired Documents'],
     ['/categories', Tags, 'Categories'],
     ['/expiring', Clock3, 'Expiring Documents'],
     ['/settings', Settings, 'Settings'],
@@ -28,6 +30,7 @@ export default function AppLayout() {
     ['/family-members', Users, 'Family Members'],
     ['/categories', Tags, 'Categories'],
     ['/upload', Upload, 'Upload Documents'],
+    ['/expired', AlertTriangle, 'Expired Documents'],
     ['/expiring', Clock3, 'Expiring Documents'],
     ['/settings', Settings, 'Settings'],
     ['/admin/activity', Activity, 'Activity Logs'],

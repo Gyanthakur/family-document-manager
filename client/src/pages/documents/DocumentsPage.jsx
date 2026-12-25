@@ -6,7 +6,7 @@ import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import LoadingIndicator from '../../components/common/LoadingIndicator';
 
-export default function DocumentsPage({ admin = false, family = false }) {
+export default function DocumentsPage({ admin = false, family = false, expiry = '' }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [documents, setDocuments] = useState([]);
@@ -24,7 +24,7 @@ export default function DocumentsPage({ admin = false, family = false }) {
       setLoadError('');
       try {
         const path = admin ? '/admin/all-documents' : (family ? '/documents/family' : '/documents');
-        const { data } = await api.get(path, { params: { search: search.trim(), page, limit: 20, ...(family ? { scope: 'family' } : {}) }, signal: controller.signal });
+        const { data } = await api.get(path, { params: { search: search.trim(), page, limit: 20, ...(family ? { scope: 'family' } : {}), ...(expiry ? { expiry } : {}) }, signal: controller.signal });
         if (active) {
           setDocuments(data.documents);
           setPagination(data.pagination);
@@ -40,7 +40,7 @@ export default function DocumentsPage({ admin = false, family = false }) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [admin, family, search, page, refreshKey]);
+  }, [admin, family, expiry, search, page, refreshKey]);
 
   const openDocument = doc => navigate(`/documents/${doc._id}${family || admin ? '?scope=family' : ''}`);
   const downloadDocument = async doc => {
@@ -76,12 +76,12 @@ export default function DocumentsPage({ admin = false, family = false }) {
 
   return (
     <section>
-      <div className="page-heading"><div><h1>{admin || family ? 'All Family Documents' : 'My Documents'}</h1><p>{family ? 'View documents uploaded by every family member' : 'Manage your secure document collection'}</p></div></div>
+      <div className="page-heading"><div><h1>{expiry === 'expired' ? 'Expired Documents' : admin || family ? 'All Family Documents' : 'My Documents'}</h1><p>{expiry === 'expired' ? 'Documents that have passed their expiry date' : family ? 'View documents uploaded by every family member' : 'Manage your secure document collection'}</p></div></div>
       <div className="search-row">
         <input className="search" type="search" aria-label="Search documents" placeholder="Search title, file name, category, tags or family member..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
         {search && <button className="clear-search" type="button" onClick={() => { setSearch(''); setPage(1); }}>Clear</button>}
       </div>
-      {loading ? <LoadingIndicator label="Loading documents..." /> : loadError ? <div className="empty error-state"><p>{loadError}</p><button className="primary" onClick={() => setRefreshKey(value => value + 1)}>Retry</button></div> : !documents.length ? <div className="empty" role="status" aria-live="polite">{search.trim() ? `No documents found for “${search.trim()}”.` : 'No documents found'}</div> :
+      {loading ? <LoadingIndicator label="Loading documents..." /> : loadError ? <div className="empty error-state"><p>{loadError}</p><button className="primary" onClick={() => setRefreshKey(value => value + 1)}>Retry</button></div> : !documents.length ? <div className="empty" role="status" aria-live="polite">{search.trim() ? `No documents found for “${search.trim()}”.` : expiry === 'expired' ? 'No expired documents found' : 'No documents found'}</div> :
         <div className="table-wrap"><table><thead><tr><th>Document</th><th>Category</th><th>Owner</th><th>Type</th><th>Expiry</th><th>Actions</th></tr></thead>
           <tbody>{documents.map(doc => {
             const ownerId = typeof doc.memberId === 'object' ? doc.memberId?._id : doc.memberId;

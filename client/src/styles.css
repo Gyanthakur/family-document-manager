@@ -280,6 +280,11 @@ h3 { letter-spacing: -.015em; }
   transition: transform .18s ease, box-shadow .18s ease;
 }
 .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-raised); }
+.stat-card--link { display: block; color: var(--text); text-decoration: none; }
+.stat-card--link:hover { border-color: var(--primary); }
+.stat-card--filter { width: 100%; color: var(--text); font: inherit; text-align: left; }
+.stat-card--filter:hover { border-color: var(--primary); }
+.stat-card--filter.stat-card--selected { border-color: var(--primary); background: var(--primary-soft); }
 .stat-card svg { float: right; width: 20px; height: 20px; color: var(--primary); }
 .stat-card span { display: block; margin-top: 10px; font-size: 26px; line-height: 1; font-weight: 760; letter-spacing: -.04em; }
 .stat-card p { margin: 8px 0 0; color: var(--muted); font-size: 12px; font-weight: 560; }

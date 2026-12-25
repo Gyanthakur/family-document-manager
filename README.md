@@ -1,5 +1,12 @@
 # Family Document Manager
 
+
+<img width="1535" height="1024" alt="Family Document Management Logo" src="https://github.com/user-attachments/assets/05e609b7-00f7-460e-941f-d321e1619bc4" />
+
+
+<img width="1918" height="874" alt="ezgif com-gif-maker" src="https://github.com/user-attachments/assets/2981f558-6e40-42f8-bb66-4633e9cc6abb" />
+
+
 A MERN application for securely organizing documents for a family. It includes account authentication, family-based access control, private Cloudinary uploads, document search and downloads, admin tools, profile settings, responsive layouts, and six selectable themes.
 
 ## Features
@@ -15,6 +22,32 @@ A MERN application for securely organizing documents for a family. It includes a
 - Use the admin dashboard, activity log, and expiring-document view.
 - Choose from Light, Dark, Ocean, Forest, Sunset, and Violet themes.
 - Deploy the client as a Vercel single-page app; deploy the Express API separately.
+
+
+
+
+## 📸 Application Screenshots
+
+Explore the Family Document Management System through the screenshots below.
+
+| Screenshot 1 | Screenshot 2 |
+|:---:|:---:|
+| <img src="https://github.com/user-attachments/assets/d1d5bda8-91f6-48f2-98be-0a2a28b7e6f2" width="450" /> | <img src="https://github.com/user-attachments/assets/97e67de1-7e19-406d-b5fc-c365d7c97abc" width="450" /> |
+| Screenshot 3 | Screenshot 4 |
+| <img src="https://github.com/user-attachments/assets/68c2811f-c6b8-462d-802a-300ea62dbdcd" width="450" /> | <img src="https://github.com/user-attachments/assets/e03c9915-1639-4346-a2f4-98f9c180f05a" width="450" /> |
+| Screenshot 5 | Screenshot 6 |
+| <img src="https://github.com/user-attachments/assets/fff48f5a-456d-43db-baf0-4bfc3b2bbfda" width="450" /> | <img src="https://github.com/user-attachments/assets/5b31085c-4822-496d-9530-076a3c1256ba" width="450" /> |
+| Screenshot 7 | Screenshot 8 |
+| <img src="https://github.com/user-attachments/assets/f755051c-6976-469c-b553-920d032a58ec" width="450" /> | <img src="https://github.com/user-attachments/assets/f28da5e1-0c43-486d-99fd-0180a616a41f" width="450" /> |
+| Screenshot 9 | Screenshot 10 |
+| <img src="https://github.com/user-attachments/assets/517f4b7b-15c8-4755-b708-eaa6daec6920" width="450" /> | <img src="https://github.com/user-attachments/assets/8c80c09f-e0a5-4ac2-928e-1d8bc6a980a8" width="450" /> |
+| Screenshot 11 | Screenshot 12 |
+| <img src="https://github.com/user-attachments/assets/99ab52fe-9ffd-4831-b8e1-06b8ae8f56a8" width="450" /> | <img src="https://github.com/user-attachments/assets/c2d5bbc9-59cd-4188-9670-c39d49961838" width="450" /> |
+| Screenshot 13 | Screenshot 14 |
+| <img src="https://github.com/user-attachments/assets/e6dfd060-acc7-410c-92be-560126314688" width="450" /> | <img src="https://github.com/user-attachments/assets/44f511a0-1854-4818-8392-1809bb8843f4" width="450" /> |
+| Screenshot 15 | Screenshot 16 |
+| <img src="https://github.com/user-attachments/assets/a3a4b23c-6cf1-445f-956c-cf565e84ed95" width="450" /> | <img src="https://github.com/user-attachments/assets/88bcfc33-2ef2-45d2-87a2-8a9351984818" width="450" /> |
+
 
 ## Project structure
 
